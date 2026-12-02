@@ -456,7 +456,12 @@
       start: O.toPortalIso(start),
       end: O.toPortalIso(end),
     });
-    if (endpoint === "fullCalendarBookings") params.set("showAll", "");
+    if (endpoint === "fullCalendarBookings") {
+      params.set("showAll", "");
+      // Without this the feed carries no `event: true` records, so a workshop
+      // the events endpoint does not echo never reaches the overview either.
+      params.set("includeEventBlocks", "true");
+    }
 
     const url = `${U.apiBaseUrl(session.webAddress)}/en/bookings/${endpoint}?${params.toString()}`;
     const payload = await fetchJson(session, url);

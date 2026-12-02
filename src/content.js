@@ -93,6 +93,8 @@
       reservedKey: "",
       reservedStatus: "idle",
       reserved: [],
+      /** `event: true` copies of workshops from the bookings feed. */
+      eventBlocks: [],
     },
   };
 
@@ -2541,6 +2543,7 @@
     state.dayGrid.error = false;
     // A different resource or window must not show the previous grid's data.
     state.dayGrid.records = [];
+    state.dayGrid.eventBlocks = [];
     state.dayGrid.revision += 1;
 
     const token = readAccessToken();
@@ -2554,6 +2557,9 @@
       start: O.toPortalIso(start),
       end: O.toPortalIso(end),
       showAll: "",
+      // Without this the feed carries no `event: true` records, so a workshop
+      // the events endpoint does not echo never reaches the day grid.
+      includeEventBlocks: "true",
     });
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), cfg.api.timeoutMs);
@@ -2577,6 +2583,24 @@
           ? S.normalizeRecords(payload, O.parseTimestamp, { perResource: true })
           : [];
         state.dayGrid.records = records;
+        // `event: true` copies of a workshop block the pinned machine like the
+        // events feed does; the normaliser drops them, so keep them for the
+        // reserved overlay. Their title only repeats the machine's name.
+        state.dayGrid.eventBlocks = (Array.isArray(payload) ? payload : [])
+          .filter((record) => record && record.event === true && String(record.resourceId) === String(pin.id))
+          .map((record) => {
+            const from = O.parseTimestamp(record.start);
+            const to = O.parseTimestamp(record.end);
+            if (!from || !to) return null;
+            const title = String(record.title || "").trim();
+            const resourceName = String(record.resourceName || "").trim();
+            return {
+              start: from.stamp,
+              end: to.stamp,
+              name: !title || title === resourceName ? "Event" : title,
+            };
+          })
+          .filter(Boolean);
         state.dayGrid.status = Array.isArray(payload) ? "ready" : "error";
         state.dayGrid.error = !Array.isArray(payload);
         state.dayGrid.revision += 1;
@@ -2589,6 +2613,7 @@
   function failDayGrid(key) {
     if (state.dayGrid.key !== key) return;
     state.dayGrid.records = [];
+    state.dayGrid.eventBlocks = [];
     state.dayGrid.status = "error";
     state.dayGrid.error = true;
     state.dayGrid.revision += 1;
@@ -2799,6 +2824,21 @@
     }
   }
 
+  /**
+   * Reserved spans from the events feed plus the `event: true` copies in the
+   * bookings feed, deduped by span: the events feed names the workshop and is
+   * kept when both carry the same block.
+   */
+  function mergedDayGridReserved() {
+    const merged = new Map();
+    for (const event of [...state.dayGrid.reserved, ...state.dayGrid.eventBlocks]) {
+      if (!event) continue;
+      const key = `${event.start}-${event.end}`;
+      if (!merged.has(key)) merged.set(key, event);
+    }
+    return [...merged.values()];
+  }
+
   function renderDayGrid(grid, pin) {
     const config = cfg.dayGrid || {};
     const model = S.dayGrid(state.dayGrid.records, [{ id: pin.id }], {
@@ -2809,7 +2849,7 @@
       events: dayGridLumaEnabled() ? state.dayGrid.events : [],
       mine: state.dayGrid.mine,
       me: state.dayGrid.me,
-      reserved: state.dayGrid.reserved,
+      reserved: mergedDayGridReserved(),
     });
     const now = new Date();
     const visible = visibleWeekKey();

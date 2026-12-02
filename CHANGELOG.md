@@ -9,6 +9,17 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+### Fixed
+
+- Workshop blocks actually reach the `event: true` merge everywhere: the
+  bookings feed only carries those records when asked with
+  `includeEventBlocks=true`, so a reservation the events endpoint does not echo
+  still showed on the portal's calendar but never in Caro Week View, the
+  overview or the pinned-resource day grid. A block the portal draws as a
+  plain "Event" (its feed copy only repeats the machine's name) is labelled
+  the same way, and the events feed's workshop name wins over the machine copy
+  of the same span instead of drawing twice on a linked column.
+
 ## [1.2.0] - 2026-11-26
 
 ### Fixed

@@ -702,6 +702,10 @@
     const params = new URLSearchParams({ start: O.toPortalIso(start), end: O.toPortalIso(end) });
     const bookingParams = new URLSearchParams(params);
     bookingParams.set("showAll", "");
+    // Without this the feed carries no `event: true` records at all, so the
+    // merged-reserved fallback below never saw a workshop the events endpoint
+    // does not echo.
+    bookingParams.set("includeEventBlocks", "true");
 
     const [bookings, reserved, mine] = await Promise.allSettled([
       fetchJson(session, `${base}/en/bookings/fullCalendarBookings?${bookingParams}`, {
@@ -736,7 +740,12 @@
     const bookingsEvents = (Array.isArray(bookingsPayload) ? bookingsPayload : [])
       .filter((record) => record?.event === true);
     for (const item of [...reservedFrom(eventsPayload), ...reservedFrom(bookingsEvents)]) {
-      merged.set(`${item.resourceId}|${item.start}|${item.end}`, item);
+      const key = `${item.resourceId}|${item.start}|${item.end}`;
+      const existing = merged.get(key);
+      // The events feed names the workshop; a bookings-feed copy of the same
+      // span on the same resource only repeats the machine's name.
+      if (existing && !(existing.genericName && !item.genericName)) continue;
+      merged.set(key, item);
     }
     return [...merged.values()];
   }
@@ -748,11 +757,17 @@
         const from = O.parseTimestamp(record.start);
         const to = O.parseTimestamp(record.end);
         if (!from || !to) return null;
+        // The `event: true` copies in the bookings feed repeat the machine's
+        // name as their title; the portal draws them as a plain "Event" block.
+        const title = String(record.title || "").trim();
+        const resourceName = String(record.resourceName || "").trim();
+        const genericName = !title || title === resourceName;
         return {
           resourceId: String(record.resourceId),
           start: from.stamp,
           end: to.stamp,
-          name: String(record.title || record.shortDescription || "Reserved"),
+          name: genericName ? "Event" : title,
+          genericName,
         };
       })
       .filter(Boolean);

@@ -354,7 +354,11 @@
     // a workshop on a lab blocks its machines even though the events feed
     // names only the lab's id (options.links is id -> linked ids, both ways).
     const links = options.links && typeof options.links.get === "function" ? options.links : null;
-    const seenReserved = new Set();
+    // One span per resource: the events feed names the workshop on the lab and
+    // the same event arrives as a direct copy on a linked machine with only the
+    // machine's name, so the machine copy must not draw on top of the expanded
+    // one. A descriptive name replaces a generic one for the same span.
+    const seenReserved = new Map();
     for (const event of Array.isArray(options.reserved) ? options.reserved : []) {
       if (!event || event.resourceId == null) continue;
       const ownId = String(event.resourceId);
@@ -369,10 +373,17 @@
           const from = Math.max(eventStart, day.date.getTime());
           const to = Math.min(eventEnd, addDays(day.date, 1).getTime());
           if (to <= from) continue;
-          const key = `${resourceId}-${from}-${to}-${event.name ?? ""}`;
-          if (seenReserved.has(key)) continue;
-          seenReserved.add(key);
-          segments.push({
+          const key = `${resourceId}-${from}-${to}`;
+          const existing = seenReserved.get(key);
+          const genericName = event.genericName === true;
+          if (existing) {
+            if (existing.block.genericName && !genericName) {
+              existing.block.name = String(event.name || "Reserved");
+              existing.block.genericName = false;
+            }
+            continue;
+          }
+          const segment = {
             day,
             resourceId,
             block: {
@@ -387,8 +398,11 @@
               linked: event.linked === true || resourceId !== ownId,
               reserved: true,
               name: String(event.name || "Reserved"),
+              genericName,
             },
-          });
+          };
+          seenReserved.set(key, segment);
+          segments.push(segment);
         }
       }
     }

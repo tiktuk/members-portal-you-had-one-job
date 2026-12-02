@@ -332,12 +332,16 @@ dashboard's notes field and, if they need to live on disk, into
   portal load. If the page says "Connect to the members portal", the portal has
   not been opened since install; if it says the session expired, open the
   portal to renew it.
-- Bookings come from `GET https://<webAddress>.spaces.nexudus.com/en/bookings/fullCalendarBookings?showAll=&start=…&end=…`
+- Bookings come from `GET https://<webAddress>.spaces.nexudus.com/en/bookings/fullCalendarBookings?showAll=&includeEventBlocks=true&start=…&end=…`
+  (without `includeEventBlocks` the feed carries no `event: true` records, so a
+  workshop the events endpoint does not echo never reaches the overview)
   and resource events from `/en/bookings/fullCalendarEvents?start=…&end=…`, both
   with the bearer token, `x-nx-app-name: portal` and `X-Use-Timezone: true`.
   The endpoints return every record in the range; the page filters by pinned
   `resourceId`. Do not add `resourceType` unless you also handle pins whose
-  type is missing.
+  type is missing. `buildModel` adds the events feed first because an
+  `event: true` copy shares its id with the events-feed entry and the first
+  item wins; a copy whose title repeats the machine's name reads "Event".
 - Events include space-wide happenings with `resourceId: 0`; only events whose
   `resourceId` matches a pin are merged. Their `shortDescription` and
   portal-relative `url` feed the expandable *Reserved* row.
@@ -670,15 +674,22 @@ dashboard's notes field and, if they need to live on disk, into
   side by side. The strip is rebuilt only when its scope changes (`ensureNav` runs
   on every mutation). The popup's `settings.weekGrid` (default
   `config.weekGrid.enabled`) removes both.
-- **Data:** per visible week, `fullCalendarBookings` (`showAll`, normalised with
-  `perResource: true` so a linked booking shows on every machine it blocks),
+- **Data:** per visible week, `fullCalendarBookings` (`showAll` **and
+  `includeEventBlocks=true`** — without the latter the feed carries no
+  `event: true` records at all, so every merge below silently saw nothing;
+  normalised with `perResource: true` so a linked booking shows on every
+  machine it blocks),
   `fullCalendarEvents` (workshop reservations with a `resourceId`, drawn hatched
   and counted as occupied) merged in `mergedReserved` with the `event: true`
   copies inside the bookings feed — the record normaliser drops those and the
   events endpoint does not always echo them, so both sources are deduped by
   resource and span — and `/api/public/bookings/my` (own bookings; the first
   record naming its coworker identifies the member so finished bookings stay
-  highlighted). `weekGrid` also expands each reserved event onto every column
+  highlighted). A bookings-feed copy repeats the machine's name as its title,
+  so it is labelled "Event" (the portal's own label) and flagged `genericName`;
+  `mergedReserved` and the grid's per-span dedupe prefer the events feed's
+  workshop name for the same span, so a linked expansion and the direct copy
+  do not draw twice. `weekGrid` also expands each reserved event onto every column
   linked to its resource: Nexudus blocks a machine when a linked resource (say
   its lab) is busy, but the events feed names only the linked resource's id,
   so a generic "Event" on a lab would be dropped even though the portal draws
@@ -803,10 +814,15 @@ dashboard's notes field and, if they need to live on disk, into
   day, not "the night after". Levels come from `bandForRate(share, bands)`, so
   `config.dayGrid.bands` is a share, not booked hours. The rows are top to
   bottom in `config.dayGrid.buckets` order (morning, afternoon, evening, night).
-- **Data:** one `GET /en/bookings/fullCalendarBookings?showAll=&start=…&end=…`
-  per page, with the `AUTH_TOKEN` bearer token and the same headers as
+- **Data:** one `GET /en/bookings/fullCalendarBookings?showAll=&includeEventBlocks=true&start=…&end=…`
+  per page (without `includeEventBlocks` the feed carries no `event: true`
+  records), with the `AUTH_TOKEN` bearer token and the same headers as
   `fetchGroups`; records go through `S.normalizeRecords(payload,
-  O.parseTimestamp)`. Everything stays in memory (`state.dayGrid`); no new
+  O.parseTimestamp)`. The `event: true` copies the normaliser drops are kept
+  on the pinned resource as `state.dayGrid.eventBlocks` and merged into the
+  reserved spans in `mergedDayGridReserved()` (deduped by span, events feed
+  first); like the week view, a copy whose title only repeats the machine's
+  name is labelled "Event". Everything stays in memory (`state.dayGrid`); no new
   storage key. A failed fetch renders an empty grid with a "Bookings
   unavailable" note and retries after 60 s; responses for a superseded key are
   dropped.

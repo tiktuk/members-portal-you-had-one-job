@@ -187,6 +187,12 @@
     const isEvent = kind === "event" || record.event === true;
     const fallbackId = `${resourceId}-${start.stamp}`;
 
+    // The `event: true` copies in the bookings feed repeat the machine's name
+    // as their title; the portal draws them as a plain "Event" block.
+    const eventTitle = String(record.title || "").trim();
+    const eventResource = String(record.resourceName || "").trim();
+    const genericTitle = !eventTitle || eventTitle === eventResource;
+
     return {
       id: isEvent ? `event-${record.id ?? fallbackId}` : String(record.id ?? fallbackId),
       kind: isEvent ? "event" : "booking",
@@ -197,7 +203,9 @@
       endTime: end.time,
       allDay: Boolean(record.allDay),
       coworker: isEvent
-        ? String(record.title || "Untitled event")
+        ? genericTitle
+          ? "Event"
+          : eventTitle
         : String(record.coworkerFullName || "—"),
       tentative: !isEvent && Boolean(record.tentative),
       event: isEvent,
@@ -328,8 +336,11 @@
       if (!items.has(item.id)) items.set(item.id, item);
     };
 
-    for (const record of Array.isArray(records) ? records : []) addItem(record, normalizeBooking);
+    // Events first: an `event: true` copy in the bookings feed shares its id
+    // with the events-feed entry, and the first item wins — the events feed
+    // names the workshop while the copy only repeats the machine's name.
     for (const record of Array.isArray(events) ? events : []) addItem(record, normalizeEvent);
+    for (const record of Array.isArray(records) ? records : []) addItem(record, normalizeBooking);
 
     const lumaItems = upcomingLumaEvents(lumaEvents, nowStamp, rangeEnd);
 

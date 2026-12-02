@@ -362,6 +362,36 @@ test("a feed copy on the linked column is not drawn twice", () => {
   assert.equal(laser.blocks.length, 1);
 });
 
+test("a generic machine copy gives way to the workshop's name for the same span", () => {
+  const model = grid([], {
+    reserved: [
+      { resourceId: "11", start: at(7, 13), end: at(7, 15), name: "Event", genericName: true },
+      { resourceId: "99", start: at(7, 13), end: at(7, 15), name: "Workshop" },
+    ],
+    links: new Map([
+      ["99", new Set(["11"])],
+      ["11", new Set(["99"])],
+    ]),
+  });
+  const laser = model.days[2].columns[1];
+  assert.equal(laser.blocks.length, 1);
+  assert.equal(laser.blocks[0].name, "Workshop");
+
+  const reversed = grid([], {
+    reserved: [
+      { resourceId: "99", start: at(7, 13), end: at(7, 15), name: "Workshop" },
+      { resourceId: "11", start: at(7, 13), end: at(7, 15), name: "Event", genericName: true },
+    ],
+    links: new Map([
+      ["99", new Set(["11"])],
+      ["11", new Set(["99"])],
+    ]),
+  });
+  const laser2 = reversed.days[2].columns[1];
+  assert.equal(laser2.blocks.length, 1);
+  assert.equal(laser2.blocks[0].name, "Workshop");
+});
+
 test("overlapping blocks in one column get side-by-side lanes", () => {
   const model = grid([
     record("a", "10", at(7, 8), at(7, 10)),

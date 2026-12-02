@@ -267,6 +267,43 @@ test("buildModel ignores space-wide and unpinned events", () => {
   assert.equal(model.cards[1].bookings[0].id, "event-102");
 });
 
+test("a bookings-feed event copy on a pinned machine is drawn as an Event row", () => {
+  const O = loadOverview();
+  const model = O.buildModel(
+    PINS,
+    [
+      record({
+        id: 200,
+        event: true,
+        coworkerFullName: "",
+        title: "CNC Routermax 1325 Deluxe",
+        start: "2026-10-30T11:00Z",
+        end: "2026-10-30T17:00Z",
+      }),
+    ],
+    NOW,
+  );
+  const item = model.cards[0].bookings[0];
+  assert.equal(item.event, true);
+  assert.equal(item.id, "event-200");
+  assert.equal(item.coworker, "Event");
+});
+
+test("the events feed's workshop title wins over a bookings-feed copy with the same id", () => {
+  const O = loadOverview();
+  const copy = record({
+    id: 300,
+    event: true,
+    coworkerFullName: "",
+    title: "CNC Routermax 1325 Deluxe",
+    start: "2026-10-30T10:00Z",
+    end: "2026-10-30T16:00Z",
+  });
+  const model = O.buildModel(PINS, [copy], NOW, [event({ id: 300 })]);
+  assert.equal(model.eventCount, 1);
+  assert.equal(model.cards[0].bookings[0].coworker, "Workshop - Introduction to 3-Axis CNC Machining");
+});
+
 test("event times are UTC instants regardless of ignoreTimezone", () => {
   const O = loadOverview();
   const withFlag = O.buildModel(PINS, [], NOW, [event({ ignoreTimezone: true })]);
