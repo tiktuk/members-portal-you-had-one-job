@@ -14,8 +14,8 @@
       description: "Review upcoming bookings for pinned resources and your own bookings. Luma events can be included; use a booking to find an adjacent gap or cancel your own.",
     },
     {
-      title: "Bookings heatmap",
-      description: "On a pinned calendar, the 4 x 28 heatmap shows day and time-of-day activity, including workshop reservations and optional Luma markers.",
+      title: "Resource availability",
+      description: "On a pinned calendar, a 28-day availability grid shows exact busy blocks and free time, including workshop reservations and optional Luma markers.",
     },
     {
       title: "Resource Statistics",

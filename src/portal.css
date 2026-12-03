@@ -521,13 +521,13 @@ body > .onejob-keyboard-help {
 }
 
 /* ------------------------------------------------------------------ *
- * Day/time heatmap — 4 rows (morning/afternoon/evening/night) × 28 days,
- * under the pins on a single-resource calendar.
+ * Availability grid — a continuous 06:00–24:00 axis × 28 days, under the pins
+ * on a single-resource calendar.
  * ------------------------------------------------------------------ */
 
 .onejob-daygrid {
-  /* One quiet grey line, used as the ring around the Luma event dots. */
   --onejob-daygrid-line: color-mix(in srgb, var(--bs-secondary-color, #6c757d) 35%, transparent);
+  --onejob-daygrid-height: 192px;
 
   margin: 0.5rem 0 0.25rem;
   padding: 0.5rem 0.6rem;
@@ -536,6 +536,14 @@ body > .onejob-keyboard-help {
   background: var(--bs-body-bg, #fff);
   overflow-x: auto;
   scrollbar-width: thin;
+}
+
+.onejob-daygrid-summary {
+  margin: 0 0 0.4rem;
+  color: var(--bs-body-color, #212529);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 /* Only shown when the booking fetch failed; the grid needs no caption. */
@@ -548,8 +556,9 @@ body > .onejob-keyboard-help {
 .onejob-daygrid-grid {
   display: grid;
   /* 18px is the narrowest column that still fits a three-letter weekday. */
-  grid-template-columns: max-content repeat(28, minmax(18px, 28px));
-  gap: 3px;
+  grid-template-columns: max-content repeat(28, minmax(18px, 1fr));
+  column-gap: 3px;
+  row-gap: 2px;
   width: 100%;
   justify-content: space-between;
   align-items: center;
@@ -594,146 +603,162 @@ body > .onejob-keyboard-help {
 }
 
 .onejob-daygrid-weekday.is-today,
-.onejob-daygrid-daynum.is-today {
+.onejob-daygrid-daynum.is-today,
+.onejob-daygrid-weekday.is-visible-week,
+.onejob-daygrid-daynum.is-visible-week {
   color: var(--bs-primary, #ff5b13);
   font-weight: 700;
 }
 
-.onejob-daygrid-row {
-  padding-right: 0.45rem;
-  font-size: 0.68rem;
-  line-height: 1.1;
+.onejob-daygrid-scale {
+  position: relative;
+  display: block;
+  inline-size: 2.7rem;
+  block-size: var(--onejob-daygrid-height);
+}
+
+.onejob-daygrid-scale span {
+  position: absolute;
+  right: 0.45rem;
+  transform: translateY(-50%);
   color: var(--bs-secondary-color, #6c757d);
-  text-align: right;
+  font-size: 0.55rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.onejob-daygrid-cell {
+.onejob-daygrid-scale span:first-child {
+  transform: none;
+}
+
+.onejob-daygrid-scale span:last-child {
+  transform: translateY(-100%);
+}
+
+.onejob-daygrid-day {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
+  display: block;
+  block-size: var(--onejob-daygrid-height);
+  overflow: clip;
   border-radius: 2px;
-  background: var(--bs-tertiary-bg, #f1f3f5);
+  background-color: var(--bs-tertiary-bg, #f1f3f5);
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 1px),
+    var(--onejob-daygrid-line) calc(100% - 1px)
+  );
+  background-size: 100% var(--onejob-daygrid-tick, 33.333%);
+  text-decoration: none;
 }
 
-/* The member's own booking: a short success-green bar along the bottom. */
-.onejob-daygrid-cell.is-mine::before {
-  content: "";
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  left: 3px;
-  height: 3px;
-  border-radius: 1px;
-  background: var(--bs-success, #198754);
+.onejob-daygrid-day.is-past {
+  background-color: color-mix(in srgb, var(--bs-tertiary-bg, #f1f3f5) 55%, var(--bs-body-bg, #fff));
 }
 
-/* A workshop reservation: an orange bar along the top, so a cell that is both
-   reserved and the member's own shows two bars. */
-.onejob-daygrid-reserved {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  left: 3px;
-  height: 3px;
-  border-radius: 1px;
-  background: #fd7e14;
+.onejob-daygrid-day.is-weekend {
+  background-color: color-mix(in srgb, var(--bs-tertiary-bg, #f1f3f5) 65%, var(--bs-body-bg, #fff));
 }
 
-[data-bs-theme="dark"] .onejob-daygrid-reserved {
-  background: #ffa94d;
+.onejob-daygrid-day.is-visible-week {
+  background-color: color-mix(in srgb, var(--bs-primary-bg-subtle, #ffdecf) 42%, var(--bs-tertiary-bg, #f1f3f5));
+  box-shadow: inset 0 1px 0 var(--bs-primary-border-subtle, rgba(255, 91, 19, 0.45)), inset 0 -1px 0 var(--bs-primary-border-subtle, rgba(255, 91, 19, 0.45));
 }
 
-/* A Luma event in that block: a small black dot, edged like the weekends. */
-.onejob-daygrid-cell.has-event::after {
-  content: "";
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #000;
-  box-shadow: 0 0 0 1px var(--onejob-daygrid-line, rgba(108, 117, 125, 0.35));
+.onejob-daygrid-day.is-visible-week.is-weekend {
+  background-color: color-mix(in srgb, var(--bs-primary-bg-subtle, #ffdecf) 52%, var(--bs-tertiary-bg, #f1f3f5));
 }
 
-/* Days before today are history; keep them readable but quiet. Only a square
-   with nothing in it is dimmed: a past booking's level colour and its green or
-   orange bar are what the grid is for, and at 35% the bar disappeared into the
-   square (a booking made yesterday looked like it had never been marked). */
-.onejob-daygrid-cell.is-past.onejob-daygrid-level-0:not(.is-mine):not(.has-reserved):not(.has-event) {
-  opacity: 0.35;
+[data-bs-theme="dark"] .onejob-daygrid-day {
+  background-color: var(--bs-secondary-bg, #343a40);
 }
 
-/* A hint of the accent on hover; keyboard focus keeps the full ring. */
-.onejob-daygrid-cell.is-hover,
-.onejob-daygrid-cell:hover {
+[data-bs-theme="dark"] .onejob-daygrid-day.is-past,
+[data-bs-theme="dark"] .onejob-daygrid-day.is-weekend {
+  background-color: color-mix(in srgb, var(--bs-secondary-bg, #343a40) 60%, var(--bs-body-bg, #212529));
+}
+
+[data-bs-theme="dark"] .onejob-daygrid-day.is-visible-week {
+  background-color: color-mix(in srgb, var(--bs-primary-bg-subtle, #331207) 38%, var(--bs-secondary-bg, #343a40));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bs-primary, #ff5b13) 60%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--bs-primary, #ff5b13) 60%, transparent);
+}
+
+.onejob-daygrid-day:hover {
   outline: 1px solid var(--bs-primary-border-subtle, rgba(255, 91, 19, 0.45));
   outline-offset: 1px;
 }
 
-/* The dark border-subtle is too close to the page; lift the hint instead. */
-[data-bs-theme="dark"] .onejob-daygrid-cell.is-hover,
-[data-bs-theme="dark"] .onejob-daygrid-cell:hover {
+[data-bs-theme="dark"] .onejob-daygrid-day:hover {
   outline-color: color-mix(in srgb, var(--bs-primary, #ff5b13) 60%, transparent);
 }
 
-.onejob-daygrid-cell:focus-visible {
+.onejob-daygrid-day:focus-visible {
   outline: 2px solid var(--bs-primary, #ff5b13);
   outline-offset: 1px;
 }
 
-.onejob-daygrid-level-0 {
-  background: var(--bs-tertiary-bg, #f1f3f5);
+
+/* Elapsed time on today, with its bottom edge acting as the now line. */
+.onejob-daygrid-elapsed {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  pointer-events: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--bs-primary, #ff5b13) 72%, transparent);
+  background: color-mix(in srgb, var(--bs-body-bg, #fff) 68%, transparent);
 }
 
-.onejob-daygrid-level-1 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 12%, var(--bs-body-bg, #fff));
+.onejob-daygrid-block {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  min-height: 1px;
+  border-inline-end: 1px solid var(--bs-body-bg, #fff);
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 68%, var(--bs-body-bg, #fff));
 }
 
-.onejob-daygrid-level-2 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 28%, var(--bs-body-bg, #fff));
+.onejob-daygrid-block.is-linked {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bs-primary, #ff5b13) 82%, #000);
 }
 
-.onejob-daygrid-level-3 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 48%, var(--bs-body-bg, #fff));
+.onejob-daygrid-block.is-mine {
+  background: color-mix(in srgb, var(--bs-success, #198754) 78%, var(--bs-body-bg, #fff));
 }
 
-.onejob-daygrid-level-4 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 72%, var(--bs-body-bg, #fff));
+.onejob-daygrid-block.is-reserved {
+  background: repeating-linear-gradient(
+    135deg,
+    #fd7e14 0,
+    #fd7e14 2px,
+    color-mix(in srgb, #fd7e14 45%, var(--bs-body-bg, #fff)) 2px,
+    color-mix(in srgb, #fd7e14 45%, var(--bs-body-bg, #fff)) 5px
+  );
 }
 
-/* Dark theme: a 12% tint of the accent sinks into #212529, so the levels take
-   a much larger share of it and empty days sit on the secondary surface. */
-[data-bs-theme="dark"] .onejob-daygrid-level-0 {
-  background: var(--bs-secondary-bg, #343a40);
+[data-bs-theme="dark"] .onejob-daygrid-block {
+  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 78%, var(--bs-body-bg, #212529));
 }
 
-[data-bs-theme="dark"] .onejob-daygrid-level-1 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 30%, var(--bs-body-bg, #212529));
+[data-bs-theme="dark"] .onejob-daygrid-block.is-mine {
+  background: color-mix(in srgb, var(--bs-success, #198754) 86%, var(--bs-body-bg, #212529));
 }
 
-[data-bs-theme="dark"] .onejob-daygrid-level-2 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 48%, var(--bs-body-bg, #212529));
+[data-bs-theme="dark"] .onejob-daygrid-block.is-reserved {
+  background: repeating-linear-gradient(135deg, #ffa94d 0, #ffa94d 2px, #8a4b08 2px, #8a4b08 5px);
 }
 
-[data-bs-theme="dark"] .onejob-daygrid-level-3 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 66%, var(--bs-body-bg, #212529));
-}
-
-[data-bs-theme="dark"] .onejob-daygrid-level-4 {
-  background: color-mix(in srgb, var(--bs-primary, #ff5b13) 84%, var(--bs-body-bg, #212529));
-}
-
-/* An empty weekend square is the least interesting cell in the grid, so it
-   keeps only 55% of its fill and mixes the rest back into the card, the way
-   Apple Calendar keeps the weekend columns quieter than the week. A booked
-   weekend block keeps its level colour, so only "nothing here" fades. */
-.onejob-daygrid-cell.is-weekend.onejob-daygrid-level-0 {
-  background: color-mix(in srgb, var(--bs-tertiary-bg, #f1f3f5) 55%, var(--bs-body-bg, #fff));
-}
-
-[data-bs-theme="dark"] .onejob-daygrid-cell.is-weekend.onejob-daygrid-level-0 {
-  background: color-mix(in srgb, var(--bs-secondary-bg, #343a40) 55%, var(--bs-body-bg, #212529));
+/* A Luma event: a narrow exact-time strip at the column's right edge. It is
+   space-wide context, not machine occupancy. */
+.onejob-daygrid-event {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  width: 2px;
+  min-height: 1px;
+  border-radius: 1px;
+  background: var(--bs-emphasis-color, #000);
+  box-shadow: 0 0 0 1px var(--onejob-daygrid-line);
 }
 
 /* The overview is its own nav item, styled like the portal's own links. */

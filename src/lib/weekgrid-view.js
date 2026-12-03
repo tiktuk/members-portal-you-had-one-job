@@ -1298,7 +1298,7 @@
       const band = el("div", "wg-event");
       band.style.top = `${event.top}%`;
       band.style.height = `${event.height}%`;
-      band.title = `${CLOCK.format(new Date(event.start))} ${event.name}`.trim();
+      band.title = W.eventTooltip(event);
       node.appendChild(band);
     }
 
@@ -1356,10 +1356,6 @@
     node.style.setProperty("--wg-machine-shade", `${color.shade}%`);
   }
 
-  function range(block) {
-    return `${CLOCK.format(new Date(block.rawStart))}–${CLOCK.format(new Date(block.rawEnd))}`;
-  }
-
   function blockNode(block, column) {
     const node = el("div", "wg-block");
     node.style.top = `${block.top}%`;
@@ -1378,18 +1374,7 @@
     if (block.rawEnd > block.end) classes.push("continues-after");
     node.classList.add(...classes);
 
-    const parts = [column.name, range(block)];
-    if (block.name) parts.push(block.name);
-    if (block.mine && !block.reserved) parts.push("your booking");
-    if (block.count > 1) parts.push(`${block.count} bookings in this slot`);
-    if (block.linked) {
-      parts.push(
-        block.reserved
-          ? "linked: event on a connected resource, which blocks this one too"
-          : "linked: booked on a connected machine, which blocks this one too",
-      );
-    }
-    node.title = parts.join(" · ");
+    node.title = W.blockTooltip(block, column.name);
 
     const label = [CLOCK.format(new Date(block.rawStart)), block.name, block.count > 1 ? `×${block.count}` : ""]
       .filter(Boolean)

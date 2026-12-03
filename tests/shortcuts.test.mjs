@@ -43,7 +43,7 @@ test("shortcut help includes concise descriptions of the extension features", ()
   assert.deepEqual(titles, [
     "Resources and pins",
     "Booking Overview",
-    "Bookings heatmap",
+    "Resource availability",
     "Resource Statistics",
     "Caro Week View",
     "Settings",

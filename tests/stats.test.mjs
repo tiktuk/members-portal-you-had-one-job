@@ -265,28 +265,24 @@ function nov(day, hour, minute = 0) {
   return new Date(2026, 10, day, hour, minute).getTime();
 }
 
-test("dayGrid lays out four Monday-aligned weeks and four blocks", () => {
+function gridDay(model, day) {
+  return model.days.find((entry) => entry.date.getMonth() === 10 && entry.date.getDate() === day);
+}
+
+test("dayGrid lays out twenty-eight future days grouped by calendar week", () => {
   const model = S.dayGrid([], [{ id: "10" }], { now: new Date(2026, 10, 11, 14, 30) });
 
   assert.equal(model.days.length, 28);
-  assert.equal(model.days[0].key, "2026-11-02");
-  assert.equal(model.days[0].date.getDate(), 2);
-  assert.equal(model.days[27].key, "2026-11-29");
-  assert.equal(model.days[27].date.getDate(), 29);
+  assert.equal(model.days[0].key, "2026-11-11");
+  assert.equal(model.days[27].key, "2026-12-08");
   assert.deepEqual(
     plain(model.weeks.map((week) => week.label)),
-    ["Last week", "This week", "Next week", "In 2 weeks"],
+    ["This week", "Next week", "In 2 weeks", "In 3 weeks", "In 4 weeks"],
   );
-  assert.deepEqual(
-    plain(model.rows.map((row) => row.label)),
-    ["Morning", "Afternoon", "Evening", "Night"],
-  );
-  assert.deepEqual(
-    plain(model.rows.map((row) => [row.from, row.to])),
-    [[6, 12], [12, 18], [18, 24], [0, 6]],
-  );
-  assert.equal(model.rows[0].days.length, 28);
-  assert.equal(model.days[7].weekIndex, 1);
+  assert.deepEqual(plain(model.weeks.map((week) => week.span)), [5, 7, 7, 7, 2]);
+  assert.equal(model.days[0].weekIndex, 0);
+  assert.equal(model.days[5].weekIndex, 1);
+  assert.deepEqual(plain(model.free), [{ start: model.start.getTime(), end: model.end.getTime() }]);
 });
 
 test("dayGrid honours daysBack and daysAhead", () => {
@@ -297,123 +293,128 @@ test("dayGrid honours daysBack and daysAhead", () => {
   });
 
   assert.equal(model.days.length, 14);
-  assert.equal(model.days[0].key, "2026-11-09");
-  assert.deepEqual(plain(model.weeks.map((week) => week.label)), ["This week", "Next week"]);
+  assert.equal(model.days[0].key, "2026-11-11");
+  assert.deepEqual(plain(model.weeks.map((week) => week.label)), ["This week", "Next week", "In 2 weeks"]);
+  assert.deepEqual(plain(model.weeks.map((week) => week.span)), [5, 7, 2]);
 });
 
-test("dayGrid splits bookings across days and blocks", () => {
+test("dayGrid draws exact booking times and splits them across midnight", () => {
   const records = [
-    { id: "1", resourceId: "10", start: nov(2, 9), end: nov(2, 11) },
-    { id: "2", resourceId: "10", start: nov(3, 18), end: nov(3, 20) },
-    // Crosses midnight: one hour in Wednesday's evening block, five in
-    // Thursday's night block.
-    { id: "3", resourceId: "10", start: nov(4, 23), end: nov(5, 5) },
+    { id: "1", resourceId: "10", start: nov(10, 9, 15), end: nov(10, 11, 45) },
+    { id: "2", resourceId: "10", start: nov(10, 23, 15), end: nov(11, 7, 30) },
     // A different resource is not part of this grid.
-    { id: "4", resourceId: "11", start: nov(6, 9), end: nov(6, 12) },
+    { id: "3", resourceId: "11", start: nov(10, 9), end: nov(10, 12) },
   ];
-  const model = S.dayGrid(records, [{ id: "10" }], { now: new Date(2026, 10, 11, 12) });
+  const model = S.dayGrid(records, [{ id: "10" }], { now: new Date(2026, 10, 10, 12) });
+  const tenth = gridDay(model, 10);
+  const eleventh = gridDay(model, 11);
 
-  const row = (label) => model.rows.find((entry) => entry.label === label);
-  const cell = (label, day) =>
-    row(label).days.find((entry) => entry.date.getMonth() === 10 && entry.date.getDate() === day);
+  assert.equal(tenth.blocks.length, 2);
+  assert.equal(tenth.blocks[0].start, nov(10, 9, 15));
+  assert.equal(tenth.blocks[0].end, nov(10, 11, 45));
+  assert.equal(tenth.blocks[0].rawStart, nov(10, 9, 15));
+  assert.equal(model.hourFrom, 6);
+  assert.equal(model.hourTo, 24);
+  assert.ok(Math.abs(tenth.blocks[0].top - (((9.25 - 6) / 18) * 100)) < 0.0001);
+  assert.ok(Math.abs(tenth.blocks[0].height - ((2.5 / 18) * 100)) < 0.0001);
 
-  assert.equal(cell("Morning", 2).hours, 2);
-  assert.equal(cell("Morning", 2).count, 1);
-  assert.equal(cell("Morning", 2).share, 2 / 6);
-  assert.equal(cell("Morning", 2).level, 3);
+  assert.equal(tenth.blocks[1].start, nov(10, 23, 15));
+  assert.equal(tenth.blocks[1].end, nov(11, 0));
+  assert.equal(tenth.blocks[1].rawEnd, nov(11, 7, 30));
+  assert.equal(tenth.blocks[1].top, ((23.25 - 6) / 18) * 100);
 
-  assert.equal(cell("Evening", 3).hours, 2);
-  assert.equal(cell("Evening", 4).hours, 1);
-  assert.equal(cell("Evening", 4).level, 2);
-  assert.equal(cell("Night", 5).hours, 5);
-  assert.equal(cell("Night", 5).level, 4);
-  assert.equal(cell("Morning", 5).hours, 0);
-  assert.equal(cell("Morning", 6).hours, 0);
+  assert.equal(eleventh.blocks.length, 1);
+  assert.equal(eleventh.blocks[0].start, nov(11, 6));
+  assert.equal(eleventh.blocks[0].end, nov(11, 7, 30));
+  assert.equal(eleventh.blocks[0].rawStart, nov(10, 23, 15));
+  assert.equal(eleventh.blocks[0].top, 0);
+  assert.ok(Math.abs(eleventh.blocks[0].height - ((1.5 / 18) * 100)) < 0.0001);
 });
 
-test("dayGrid bands a block's booked share", () => {
+test("dayGrid gives overlapping blocks their own lanes", () => {
   const records = [
-    // 0.6 h = 10% of a block.
-    { id: "1", resourceId: "10", start: nov(2, 6), end: nov(2, 6, 36) },
-    // 1.8 h = 30%.
-    { id: "2", resourceId: "10", start: nov(3, 6), end: nov(3, 7, 48) },
-    // 3.6 h = 60%.
-    { id: "3", resourceId: "10", start: nov(4, 6), end: nov(4, 9, 36) },
-    // 4.5 h = 75%.
-    { id: "4", resourceId: "10", start: nov(5, 6), end: nov(5, 10, 30) },
+    { id: "1", resourceId: "10", start: nov(10, 9), end: nov(10, 12) },
+    { id: "2", resourceId: "10", start: nov(10, 10), end: nov(10, 11) },
+    { id: "3", resourceId: "10", start: nov(10, 11), end: nov(10, 13) },
+    // A later block outside the overlap cluster keeps the full column width.
+    { id: "4", resourceId: "10", start: nov(10, 14), end: nov(10, 15) },
   ];
-  const model = S.dayGrid(records, [{ id: "10" }], { now: new Date(2026, 10, 11, 12) });
-  const morning = model.rows.find((row) => row.label === "Morning");
-  const levels = morning.days
-    .filter((day) => day.date.getMonth() === 10 && day.date.getDate() <= 6)
-    .map((day) => day.level);
+  const model = S.dayGrid(records, [{ id: "10" }], { now: new Date(2026, 10, 10, 12) });
+  const blocks = gridDay(model, 10).blocks;
 
-  assert.deepEqual(plain(levels), [1, 2, 3, 4, 0]);
+  assert.deepEqual(plain(blocks.map((block) => block.lane)), [0, 1, 1, 0]);
+  assert.deepEqual(plain(blocks.map((block) => block.lanes)), [2, 2, 2, 1]);
 });
 
-test("dayGrid marks Luma events on the blocks they overlap", () => {
+test("dayGrid keeps multi-unit capacity available until every unit is busy", () => {
+  const records = [
+    { id: "1", resourceId: "10", start: nov(10, 9), end: nov(10, 11) },
+    { id: "2", resourceId: "10", start: nov(10, 10), end: nov(10, 12) },
+    { id: "3", resourceId: "10", start: nov(10, 10, 30), end: nov(10, 11, 30) },
+    // One booking later in the day uses one unit but leaves two available.
+    { id: "4", resourceId: "10", start: nov(10, 14), end: nov(10, 15) },
+  ];
+  const model = S.dayGrid(records, [{ id: "10", allocation: 3 }], {
+    now: new Date(2026, 10, 10, 12),
+  });
+  const blocks = gridDay(model, 10).blocks;
+
+  assert.equal(model.capacity, 3);
+  assert.equal(model.free.length, 2);
+  assert.equal(model.free[0].end, nov(10, 10, 30));
+  assert.equal(model.free[1].start, nov(10, 11));
+  assert.deepEqual(plain(blocks.map((block) => block.lanes)), [3, 3, 3, 2]);
+});
+
+test("dayGrid merges adjacent busy spans into exact free gaps", () => {
+  const records = [
+    { id: "1", resourceId: "10", start: nov(10, 9), end: nov(10, 10) },
+    { id: "2", resourceId: "10", start: nov(10, 10), end: nov(10, 11) },
+    { id: "3", resourceId: "10", start: nov(10, 10, 30), end: nov(10, 12) },
+  ];
+  const model = S.dayGrid(records, [{ id: "10" }], { now: new Date(2026, 10, 10, 12) });
+
+  assert.equal(model.free.length, 2);
+  assert.equal(model.free[0].start, model.start.getTime());
+  assert.equal(model.free[0].end, nov(10, 9));
+  assert.equal(model.free[1].start, nov(10, 12));
+  assert.equal(model.free[1].end, model.end.getTime());
+});
+
+test("dayGrid marks Luma events at exact times without making the machine busy", () => {
   const events = [
-    { name: "Breakfast", start: nov(3, 9), end: nov(3, 11) },
-    { name: "Workshop", start: nov(4, 17), end: nov(4, 19) },
+    { name: "Workshop", start: nov(10, 17), end: nov(10, 18, 30) },
     // Outside the 28-day window.
     { name: "Outside", start: nov(30, 9), end: nov(30, 10) },
   ];
   const model = S.dayGrid([], [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
+    now: new Date(2026, 10, 10, 12),
     events,
   });
-  const row = (label) => model.rows.find((entry) => entry.label === label);
-  const cell = (label, day) =>
-    row(label).days.find((entry) => entry.date.getMonth() === 10 && entry.date.getDate() === day);
+  const day = gridDay(model, 10);
 
-  assert.equal(cell("Morning", 3).eventCount, 1);
-  assert.deepEqual(plain(cell("Morning", 3).eventNames), ["Breakfast"]);
-  assert.deepEqual(plain(cell("Morning", 3).eventStarts), [nov(3, 9)]);
-  // Events mark a cell; they never make it look booked.
-  assert.equal(cell("Morning", 3).hours, 0);
-  assert.equal(cell("Morning", 3).level, 0);
-
-  // 17:00-19:00 covers the last afternoon hour and the first evening one.
-  assert.equal(cell("Afternoon", 4).eventCount, 1);
-  assert.deepEqual(plain(cell("Afternoon", 4).eventNames), ["Workshop"]);
-  assert.equal(cell("Evening", 4).eventCount, 1);
-  assert.equal(cell("Morning", 4).eventCount, 0);
-
-  const total = model.rows.reduce(
-    (sum, entry) => sum + entry.days.reduce((count, day) => count + day.eventCount, 0),
-    0,
-  );
-  assert.equal(total, 3);
+  assert.equal(day.events.length, 1);
+  assert.equal(day.events[0].name, "Workshop");
+  assert.equal(day.events[0].start, nov(10, 17));
+  assert.equal(day.events[0].end, nov(10, 18, 30));
+  assert.equal(day.events[0].top, ((17 - 6) / 18) * 100);
+  assert.equal(day.blocks.length, 0);
+  assert.deepEqual(plain(model.free), [{ start: model.start.getTime(), end: model.end.getTime() }]);
 });
 
-test("dayGrid marks the member's own bookings", () => {
-  const mine = [
-    { start: nov(3, 9), end: nov(3, 11) },
-    { start: nov(4, 17), end: nov(4, 19) },
-    // Outside the 28-day window.
-    { start: nov(30, 9), end: nov(30, 10) },
-  ];
+test("dayGrid draws the member's own active booking even when the feed misses it", () => {
+  const mine = [{ start: nov(10, 9, 15), end: nov(10, 11, 45) }];
   const model = S.dayGrid([], [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
+    now: new Date(2026, 10, 10, 12),
     mine,
   });
-  const row = (label) => model.rows.find((entry) => entry.label === label);
-  const cell = (label, day) =>
-    row(label).days.find((entry) => entry.date.getMonth() === 10 && entry.date.getDate() === day);
+  const [block] = gridDay(model, 10).blocks;
 
-  assert.equal(cell("Morning", 3).mine, true);
-  // A marker, not a booking: the level stays empty.
-  assert.equal(cell("Morning", 3).hours, 0);
-  assert.equal(cell("Morning", 3).level, 0);
-  assert.equal(cell("Afternoon", 4).mine, true);
-  assert.equal(cell("Evening", 4).mine, true);
-  assert.equal(cell("Morning", 4).mine, false);
-
-  const total = model.rows.reduce(
-    (sum, entry) => sum + entry.days.reduce((count, day) => count + (day.mine ? 1 : 0), 0),
-    0,
-  );
-  assert.equal(total, 3);
+  assert.equal(block.mine, true);
+  assert.equal(block.start, nov(10, 9, 15));
+  assert.equal(block.end, nov(10, 11, 45));
+  assert.equal(model.free[0].end, nov(10, 9, 15));
+  assert.equal(model.free[1].start, nov(10, 11, 45));
 });
 
 /**
@@ -441,102 +442,107 @@ test("dayGrid marks a finished booking of the member's by the feed's coworker", 
     },
   ];
   const model = S.dayGrid(records, [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
+    now: new Date(2026, 10, 10, 12),
     me: { id: "5001", name: "Alex Kim" },
   });
-  const row = (label) => model.rows.find((entry) => entry.label === label);
-  const cell = (label, day) =>
-    row(label).days.find((entry) => entry.date.getMonth() === 10 && entry.date.getDate() === day);
+  const blocks = gridDay(model, 10).blocks;
 
-  assert.equal(cell("Morning", 10).mine, true);
-  assert.equal(cell("Afternoon", 10).mine, false);
+  assert.equal(blocks[0].mine, true);
+  assert.equal(blocks[0].name, "Alex Kim");
+  assert.equal(blocks[1].mine, false);
+  assert.equal(blocks[1].name, "Sam Ortiz");
 
   // Without the id the name still identifies the member.
   const byName = S.dayGrid(records, [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
+    now: new Date(2026, 10, 10, 12),
     me: { id: "", name: "Alex Kim" },
   });
-  const named = byName.rows.find((entry) => entry.label === "Morning").days.find(
-    (entry) => entry.date.getDate() === 10,
-  );
-  assert.equal(named.mine, true);
+  assert.equal(gridDay(byName, 10).blocks[0].mine, true);
 });
 
-test("dayGrid marks a linked booking of the member's by id", () => {
+test("dayGrid does not claim another member's overlapping booking", () => {
+  const records = [
+    {
+      id: "8",
+      resourceId: "10",
+      start: nov(10, 9),
+      end: nov(10, 11),
+      coworkerId: "5002",
+      coworkerName: "Sam Ortiz",
+    },
+  ];
+  const mine = [{ id: "9", resourceId: "10", start: nov(10, 9), end: nov(10, 11) }];
+  const model = S.dayGrid(records, [{ id: "10" }], {
+    now: new Date(2026, 10, 10, 12),
+    mine,
+    me: { id: "5001", name: "Alex Kim" },
+  });
+  const blocks = gridDay(model, 10).blocks;
+
+  assert.equal(blocks.length, 2);
+  assert.deepEqual(plain(blocks.map((block) => block.mine)), [false, true]);
+});
+
+test("dayGrid marks a linked booking of the member's by id without duplicating it", () => {
   const records = [
     // The member booked the lab; the feed repeats that booking on the machine
     // it blocks, under the same id and another resource.
     {
       id: "42",
       resourceId: "10",
-      start: nov(5, 9),
-      end: nov(5, 11),
+      start: nov(10, 9),
+      end: nov(10, 11),
       linked: true,
       coworkerId: "5009",
       coworkerName: "Someone Else",
     },
   ];
-  const mine = [{ id: "42", resourceId: "99", start: nov(5, 9), end: nov(5, 11) }];
+  const mine = [{ id: "42", resourceId: "99", start: nov(10, 9), end: nov(10, 11) }];
   const model = S.dayGrid(records, [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
+    now: new Date(2026, 10, 10, 12),
     mine,
   });
-  const row = (label) => model.rows.find((entry) => entry.label === label);
-  const cell = (label, day) =>
-    row(label).days.find((entry) => entry.date.getMonth() === 10 && entry.date.getDate() === day);
+  const blocks = gridDay(model, 10).blocks;
 
-  assert.equal(cell("Morning", 5).mine, true);
-  assert.equal(cell("Morning", 5).linked, true);
-
-  // A booking of the member's on another resource with its own id is not this
-  // machine's, so it marks nothing here.
-  const elsewhere = S.dayGrid(records, [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
-    mine: [{ id: "43", resourceId: "99", start: nov(6, 9), end: nov(6, 11) }],
-  });
-  const other = elsewhere.rows.find((entry) => entry.label === "Morning").days.find(
-    (entry) => entry.date.getDate() === 5,
-  );
-  assert.equal(other.mine, false);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].mine, true);
+  assert.equal(blocks[0].linked, true);
 });
 
-test("dayGrid counts workshop reservations as occupied", () => {
-  const reserved = [{ name: "CNC Workshop", start: nov(20, 9), end: nov(20, 12) }];
+test("dayGrid draws workshop reservations as exact busy blocks", () => {
+  const reserved = [
+    { name: "CNC Workshop", start: nov(20, 9), end: nov(20, 12) },
+    { name: "CNC Workshop copy", start: nov(20, 9), end: nov(20, 12) },
+  ];
   const model = S.dayGrid([], [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
+    now: new Date(2026, 10, 10, 12),
     reserved,
   });
-  const row = (label) => model.rows.find((entry) => entry.label === label);
-  const morning = row("Morning").days.find(
-    (entry) => entry.date.getMonth() === 10 && entry.date.getDate() === 20,
-  );
+  const blocks = gridDay(model, 20).blocks;
 
-  assert.equal(morning.count, 0);
-  assert.equal(morning.hours, 0);
-  assert.equal(morning.reservedCount, 1);
-  assert.equal(morning.reservedHours, 3);
-  assert.deepEqual(plain(morning.reservedNames), ["CNC Workshop"]);
-  assert.deepEqual(plain(morning.reservedStarts), [nov(20, 9)]);
-  // 3 h of a 6 h block is 50%, so the cell no longer looks free.
-  assert.equal(morning.share, 0.5);
-  assert.equal(morning.level, 3);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].reserved, true);
+  assert.equal(blocks[0].name, "CNC Workshop");
+  assert.equal(blocks[0].start, nov(20, 9));
+  assert.equal(blocks[0].end, nov(20, 12));
+  assert.equal(model.free.at(-1).start, nov(20, 12));
 });
 
-test("dayGrid adds bookings and reservations for the level", () => {
-  const records = [{ id: "1", resourceId: "10", start: nov(20, 6), end: nov(20, 9) }];
-  const reserved = [{ name: "CNC Workshop", start: nov(20, 9), end: nov(20, 12) }];
-  const model = S.dayGrid(records, [{ id: "10" }], {
-    now: new Date(2026, 10, 11, 12),
-    reserved,
+test("dayGrid draws a workshop reservation across every unit of a multi-unit resource", () => {
+  const model = S.dayGrid([], [{ id: "10", allocation: 3 }], {
+    now: new Date(2026, 10, 10, 12),
+    reserved: [{ name: "MK4 workshop", start: nov(10, 9), end: nov(10, 11) }],
   });
-  const morning = model.rows
-    .find((entry) => entry.label === "Morning")
-    .days.find((entry) => entry.date.getMonth() === 10 && entry.date.getDate() === 20);
+  const [block] = gridDay(model, 10).blocks;
 
-  assert.equal(morning.hours, 3);
-  assert.equal(morning.reservedHours, 3);
-  assert.equal(morning.share, 1);
-  assert.equal(morning.level, 4);
+  assert.equal(block.reserved, true);
+  assert.equal(block.count, 1);
+  assert.equal(block.unitCount, 3);
+  assert.equal(block.lane, 0);
+  assert.equal(block.lanes, 3);
+  assert.equal(model.free.length, 2);
+  assert.equal(model.free[0].end, nov(10, 9));
+  assert.equal(model.free[1].start, nov(10, 11));
 });
 
 test("dayGrid counts a linked booking on the resource it is linked to", () => {
@@ -557,29 +563,23 @@ test("dayGrid counts a linked booking on the resource it is linked to", () => {
     },
   ];
   const records = S.normalizeRecords(payload, parse, { perResource: true });
-  const model = S.dayGrid(records, [{ id: "11" }], { now: new Date(2026, 10, 11, 12) });
-  const morning = model.rows
-    .find((row) => row.label === "Morning")
-    .days.find((day) => day.key === "2026-11-10");
+  const model = S.dayGrid(records, [{ id: "11" }], { now: new Date(2026, 10, 10, 12) });
+  const [block] = gridDay(model, 10).blocks;
 
-  assert.equal(morning.count, 1);
-  assert.equal(morning.hours, 1.5);
-  assert.equal(morning.level, 2);
-  assert.equal(morning.linked, true);
+  assert.equal(block.start, start);
+  assert.equal(block.end, end);
+  assert.equal(block.linked, true);
 });
 
-test("an empty dayGrid is still four rows of zero levels", () => {
-  const model = S.dayGrid([], [{ id: "10" }], { now: new Date(2026, 10, 11, 12) });
+test("an empty dayGrid is twenty-eight free days", () => {
+  const model = S.dayGrid([], [{ id: "10" }], { now: new Date(2026, 10, 10, 12) });
 
-  assert.equal(model.rows.length, 4);
   assert.equal(model.days.length, 28);
-  for (const row of model.rows) {
-    for (const day of row.days) {
-      assert.equal(day.hours, 0);
-      assert.equal(day.share, 0);
-      assert.equal(day.level, 0);
-    }
+  for (const day of model.days) {
+    assert.deepEqual(plain(day.blocks), []);
+    assert.deepEqual(plain(day.events), []);
   }
+  assert.deepEqual(plain(model.free), [{ start: model.start.getTime(), end: model.end.getTime() }]);
 });
 
 test("an empty period still produces a grid and zero totals", () => {

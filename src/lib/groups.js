@@ -41,11 +41,13 @@
       const id = resource.Id != null ? String(resource.Id) : "";
       const slug = slugForType(resource.SystemResourceType);
       if (!id || !slug) continue;
+      const allocation = Number(resource.Allocation);
       result.push({
         id,
         name: String(resource.Name ?? "").trim(),
         group: String(resource.GroupName ?? ""),
         type: slug,
+        allocation: Number.isFinite(allocation) && allocation > 0 ? Math.floor(allocation) : 1,
       });
     }
     return result;

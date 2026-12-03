@@ -416,56 +416,35 @@
     return { weeks, maxHours: max, start: gridStart, end: gridEnd };
   }
 
-  const DEFAULT_BUCKETS = [
-    { id: "morning", label: "Morning", from: 6, to: 12 },
-    { id: "afternoon", label: "Afternoon", from: 12, to: 18 },
-    { id: "evening", label: "Evening", from: 18, to: 24 },
-    { id: "night", label: "Night", from: 0, to: 6 },
-  ];
-
-  function hourOfDay(value) {
-    const hour = Number(value);
-    if (!Number.isFinite(hour)) return 0;
-    return Math.min(24, Math.max(0, Math.round(hour)));
-  }
-
-  /** A bucket's `to` may be 24 (midnight) and must stay after `from`. */
-  function normalizeBuckets(value) {
-    const list = Array.isArray(value) && value.length ? value : DEFAULT_BUCKETS;
-    return list.map((bucket, index) => {
-      const from = hourOfDay(bucket?.from);
-      let to = hourOfDay(bucket?.to);
-      if (to <= from) to += 24;
-      return {
-        id: String(bucket?.id || `block-${index}`),
-        label: String(bucket?.label || ""),
-        from,
-        to,
-        hours: to - from,
-      };
-    });
-  }
-
   function wholeDays(value, fallback) {
     const number = Number(value);
     if (!Number.isFinite(number)) return fallback;
     return Math.max(0, Math.round(number));
   }
 
+  function wholeHour(value, fallback, min, max) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(number)));
+  }
+
   /**
-   * The Monday-aligned window of the 4 × 28 heatmap: `daysBack` days before
-   * the current week and `daysAhead` days after its Monday. Both the model and
-   * the content script use this, so the fetch range and the columns agree.
+   * The window of the availability grid: `daysBack` days before today and
+   * `daysAhead` days after it. `current` is still the Monday of the current
+   * week, because week labels and calendar links are Monday-aligned even
+   * though the columns start today. Both the model and the content script use
+   * this, so the fetch range and the columns agree.
    */
   function dayGridRange(options = {}) {
     const now = options.now instanceof Date ? options.now : new Date();
-    const back = wholeDays(options.daysBack, 7);
-    const ahead = wholeDays(options.daysAhead, 21);
-    const current = mondayOnOrBefore(startOfDay(now));
+    const back = wholeDays(options.daysBack, 0);
+    const ahead = wholeDays(options.daysAhead, 28);
+    const today = startOfDay(now);
+    const current = mondayOnOrBefore(today);
     return {
       current,
-      start: new Date(current.getFullYear(), current.getMonth(), current.getDate() - back),
-      end: new Date(current.getFullYear(), current.getMonth(), current.getDate() + ahead),
+      start: new Date(today.getFullYear(), today.getMonth(), today.getDate() - back),
+      end: new Date(today.getFullYear(), today.getMonth(), today.getDate() + ahead),
     };
   }
 
@@ -478,44 +457,95 @@
     if (offset === 0) return "This week";
     if (offset === 1) return "Next week";
     if (offset === 2) return "In 2 weeks";
+    if (offset === 3) return "In 3 weeks";
+    if (offset > 3) return `In ${offset} weeks`;
     if (offset === -2) return "2 weeks ago";
     return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(weekStart);
   }
 
   /**
-   * The 4 × 28 heatmap above a single-resource calendar: one column per local
-   * day and one row per configured hour block. A booking is clipped to the
-   * window, split across the days it touches and then across each day's
-   * blocks, so one that spans midnight contributes to whichever blocks it
-   * overlaps on each side (evening on the first day, night on the next, with
-   * the default buckets). `share` is measured against the block's own length,
-   * not the whole day. `options.reserved` are the resource's workshop
-   * reservations (`{ start, end, name }`), which count towards the share
-   * because they block the resource. `options.events` are space-wide Luma
-   * events and `options.mine` the member's own bookings; both only mark the
-   * cells they overlap, without changing the share.
+   * Gives overlapping blocks their own narrow lanes inside a day column. For a
+   * multi-unit resource one spare lane stays visible while capacity permits,
+   * so a single booking does not read as the whole resource being unavailable.
+   */
+  function assignDayLanes(blocks, capacity = 1) {
+    blocks.sort((a, b) => a.start - b.start || a.end - b.end);
+    let cluster = [];
+    let laneEnds = [];
+    let clusterEnd = -Infinity;
+    let peak = 0;
+
+    const finishCluster = () => {
+      const visible = peak >= capacity ? peak : Math.max(1, peak + 1);
+      for (const item of cluster) item.lanes = visible;
+      cluster = [];
+      laneEnds = [];
+      clusterEnd = -Infinity;
+      peak = 0;
+    };
+
+    for (const block of blocks) {
+      if (cluster.length && block.start >= clusterEnd) finishCluster();
+      const units = Math.max(1, Math.floor(Number(block.unitCount ?? block.count) || 1));
+      let lane = -1;
+      for (let candidate = 0; candidate <= laneEnds.length; candidate += 1) {
+        let available = true;
+        for (let offset = 0; offset < units; offset += 1) {
+          if ((laneEnds[candidate + offset] ?? -Infinity) > block.start) {
+            available = false;
+            break;
+          }
+        }
+        if (available) {
+          lane = candidate;
+          break;
+        }
+      }
+      if (lane < 0) lane = laneEnds.length;
+      for (let offset = 0; offset < units; offset += 1) laneEnds[lane + offset] = block.end;
+      block.lane = lane;
+      cluster.push(block);
+      clusterEnd = Math.max(clusterEnd, block.end);
+      peak = Math.max(peak, lane + units);
+    }
+    finishCluster();
+    return Math.max(0, ...blocks.map((block) => block.lanes));
+  }
+
+  /**
+   * The availability grid above a single-resource calendar: one column per
+   * local day, with bookings and reservations drawn as continuous blocks at
+   * their exact start and end times. A booking is clipped to the window and
+   * split across the days it touches; `start`/`end` are the drawn segment
+   * while `rawStart`/`rawEnd` remain the whole booking for labels. `top` and
+   * `height` are percentages of the visible `hourFrom`–`hourTo` axis (which
+   * follows local wall-clock hours across a DST change). `options.reserved` are
+   * the resource's workshop
+   * reservations and count as busy. `options.events` are space-wide Luma
+   * events, drawn as markers only. `options.mine` and `options.me` identify
+   * the member's own bookings; a mine span missing from the feed is drawn as
+   * a booking because it still uses one unit of the resource. A resource's
+   * `allocation` is its bookable capacity (default 1).
    *
-   * A booking of the member's is marked in three ways, because
-   * `/api/public/bookings/my` returns only *active* bookings: by the booking id
-   * (the feed repeats a linked booking once per resource under the same id),
-   * by `options.me` (`{ id, name }`, the member learned from their own
-   * bookings, matched against the feed's `coworkerId`/`coworkerName`), and by
-   * time (`options.mine`, `{ id, resourceId, start, end }` — the span marks its
-   * cells even when the feed has no record for this resource). The last two are
-   * what keep a finished booking marked.
+   * The returned `free` intervals are the merged gaps in which at least one
+   * unit is available in the whole window, so the view can name the next free
+   * slot instead of making the member infer it from shaded cells.
    */
   function dayGrid(records, resources, options = {}) {
-    const bands = Array.isArray(options.bands) && options.bands.length === 3
-      ? options.bands
-      : [0.1, 0.3, 0.6];
-    const buckets = normalizeBuckets(options.buckets);
     const range = dayGridRange(options);
     const start = range.start.getTime();
     const end = range.end.getTime();
+    const hourFrom = wholeHour(options.hourFrom, 6, 0, 23);
+    const hourTo = wholeHour(options.hourTo, 24, hourFrom + 1, 24);
 
     const ids = new Set();
+    let capacity = 1;
     for (const resource of resources || []) {
       if (resource && resource.id != null) ids.add(String(resource.id));
+      const allocation = Number(resource?.allocation);
+      if (Number.isFinite(allocation) && allocation > 0) {
+        capacity = Math.max(capacity, Math.floor(allocation));
+      }
     }
 
     const days = [];
@@ -525,64 +555,53 @@
         key: dayKey(cursor),
         date: new Date(cursor),
         weekIndex: Math.floor(days.length / 7),
+        blocks: [],
+        events: [],
       });
       cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
     }
 
+    // Group the continuous days by their calendar week. The first and last
+    // labels can span fewer than seven columns because the window starts
+    // today rather than rewinding to Monday.
     const weeks = [];
-    for (let index = 0; index < Math.ceil(days.length / 7); index += 1) {
-      const weekStart = new Date(
-        range.start.getFullYear(),
-        range.start.getMonth(),
-        range.start.getDate() + index * 7,
-      );
-      weeks.push({
-        index,
-        start: weekStart,
-        label: weekLabel(weekOffset(weekStart, range.current), weekStart),
-      });
+    for (const day of days) {
+      const weekStart = mondayOnOrBefore(day.date);
+      let week = weeks[weeks.length - 1];
+      if (!week || dayKey(week.start) !== dayKey(weekStart)) {
+        week = {
+          index: weeks.length,
+          start: weekStart,
+          span: 0,
+          label: weekLabel(weekOffset(weekStart, range.current), weekStart),
+        };
+        weeks.push(week);
+      }
+      day.weekIndex = week.index;
+      week.span += 1;
     }
 
     const dayIndexByKey = new Map(days.map((day, index) => [day.key, index]));
-    const rows = buckets.map((bucket) => ({
-      id: bucket.id,
-      label: bucket.label,
-      from: bucket.from,
-      to: bucket.to,
-      days: days.map((day) => ({
-        key: day.key,
-        date: day.date,
-        weekIndex: day.weekIndex,
-        count: 0,
-        hours: 0,
-        share: 0,
-        level: 0,
-        eventCount: 0,
-        eventNames: [],
-        eventStarts: [],
-        reservedCount: 0,
-        reservedHours: 0,
-        reservedNames: [],
-        reservedStarts: [],
-        mine: false,
-        linked: false,
-      })),
-    }));
 
-    /** Visits every (day, block) cell an interval touches, clipped to it. */
-    function walkBlocks(from, to, visit) {
+    /** Visits every visible day segment an interval touches. */
+    function segmentDays(from, to, visit) {
       let day = startOfDay(new Date(from));
       while (day.getTime() < to) {
         const dayIndex = dayIndexByKey.get(dayKey(day));
         const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
         if (dayIndex != null) {
-          for (let rowIndex = 0; rowIndex < buckets.length; rowIndex += 1) {
-            const bucket = buckets[rowIndex];
-            const blockStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), bucket.from);
-            const blockEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate(), bucket.to);
-            const blockFrom = Math.max(blockStart.getTime(), from);
-            const blockTo = Math.min(blockEnd.getTime(), to);
-            if (blockTo > blockFrom) visit(rows[rowIndex].days[dayIndex], blockTo - blockFrom);
+          const axisStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hourFrom).getTime();
+          const axisEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hourTo).getTime();
+          const blockFrom = Math.max(axisStart, from);
+          const blockTo = Math.min(axisEnd, to);
+          if (blockTo > blockFrom) {
+            const axisLength = axisEnd - axisStart;
+            visit(days[dayIndex], {
+              start: blockFrom,
+              end: blockTo,
+              top: ((blockFrom - axisStart) / axisLength) * 100,
+              height: ((blockTo - blockFrom) / axisLength) * 100,
+            });
           }
         }
         day = next;
@@ -604,13 +623,38 @@
       }))
       .filter((booking) => Number.isFinite(booking.start) && Number.isFinite(booking.end));
     const mineIds = new Set(mine.map((booking) => booking.id).filter(Boolean));
-    /** A booking without a resource is taken to be on the pinned one. */
-    const ownSpan = (booking, from, to) =>
-      (!booking.resourceId || ids.has(booking.resourceId)) &&
-      booking.start < to &&
-      booking.end > from;
+    const busy = [];
+
+    function addBusySpan(span) {
+      const from = Math.max(span.start, start);
+      const to = Math.min(span.end, end);
+      if (to <= from) return false;
+      const units = Math.max(1, Math.floor(Number(span.unitCount ?? span.count) || 1));
+      busy.push({ start: from, end: to, units });
+      segmentDays(from, to, (day, position) => {
+        day.blocks.push({
+          id: span.id,
+          start: position.start,
+          end: position.end,
+          rawStart: span.start,
+          rawEnd: span.end,
+          top: position.top,
+          height: position.height,
+          count: Math.max(1, Math.floor(Number(span.count) || 1)),
+          unitCount: units,
+          mine: span.mine === true,
+          linked: span.linked === true,
+          reserved: span.reserved === true,
+          name: span.name || "",
+          lane: 0,
+          lanes: 1,
+        });
+      });
+      return true;
+    }
 
     const seen = new Set();
+    const ownedSpans = new Set();
     for (const record of Array.isArray(records) ? records : []) {
       if (!record) continue;
       // Filter first: a linked booking shares its id with the primary record
@@ -622,99 +666,149 @@
 
       const recordStart = Number(record.start);
       const recordEnd = Number(record.end);
-      if (!Number.isFinite(recordStart) || !Number.isFinite(recordEnd)) continue;
-
-      const from = Math.max(recordStart, start);
-      const to = Math.min(recordEnd, end);
-      if (to <= from) continue;
+      if (!Number.isFinite(recordStart) || !Number.isFinite(recordEnd) || recordEnd <= recordStart) continue;
+      if (recordEnd <= start || recordStart >= end) continue;
 
       // `/api/public/bookings/my` only lists active bookings, so a finished one
       // is recognised here: by its id (a linked booking repeats under the same
-      // id on every resource it blocks) or by the member the feed names.
+      // id on every resource it blocks) or by the member the feed names. An
+      // overlapping span alone is not enough: capacity can let another member
+      // hold the same slot.
       const owned =
         mineIds.has(id) ||
         (myId !== "" && record.coworkerId === myId) ||
-        (myName !== "" && record.coworkerName === myName) ||
-        mine.some((booking) => ownSpan(booking, recordStart, recordEnd));
+        (myName !== "" && record.coworkerName === myName);
+      if (owned) ownedSpans.add(`${recordStart}-${recordEnd}`);
 
-      walkBlocks(from, to, (cell, duration) => {
-        cell.hours += duration / HOUR_MS;
-        cell.count += 1;
-        if (record.linked) cell.linked = true;
-        if (owned) cell.mine = true;
+      addBusySpan({
+        id,
+        start: recordStart,
+        end: recordEnd,
+        mine: owned,
+        linked: record.linked === true,
+        reserved: false,
+        name: String(record.coworkerName || "").trim(),
       });
     }
 
-    // Luma events are space-wide, so they only mark the cells they cover;
-    // they never change the booked share.
-    for (const event of Array.isArray(options.events) ? options.events : []) {
-      if (!event) continue;
-      const eventStart = Number(event.start);
-      const eventEnd = Number(event.end);
-      if (!Number.isFinite(eventStart) || !Number.isFinite(eventEnd)) continue;
-
-      const from = Math.max(eventStart, start);
-      const to = Math.min(eventEnd, end);
-      if (to <= from) continue;
-
-      const name = String(event.name || "");
-      walkBlocks(from, to, (cell) => {
-        cell.eventCount += 1;
-        cell.eventNames.push(name);
-        cell.eventStarts.push(eventStart);
+    // A booking of the member's whose span is known but missing from the feed
+    // still blocks the resource, so draw it rather than only marking a cell.
+    for (const booking of mine) {
+      if (booking.resourceId && !ids.has(booking.resourceId)) continue;
+      if (booking.end <= booking.start || booking.end <= start || booking.start >= end) continue;
+      const key = `${booking.start}-${booking.end}`;
+      if ((booking.id && seen.has(booking.id)) || ownedSpans.has(key)) continue;
+      addBusySpan({
+        id: booking.id || `mine-${booking.start}`,
+        start: booking.start,
+        end: booking.end,
+        mine: true,
+        linked: false,
+        reserved: false,
+        name: myName,
       });
     }
 
-    // Workshop reservations (`fullCalendarEvents`) block the resource, so they
-    // count towards the cell's share as well as getting their own marker.
+    // Workshop reservations block the resource. Exact copies (the events feed
+    // and the bookings feed can carry the same span) are one visual block.
+    const seenReserved = new Set();
     for (const event of Array.isArray(options.reserved) ? options.reserved : []) {
       if (!event) continue;
       const eventStart = Number(event.start);
       const eventEnd = Number(event.end);
-      if (!Number.isFinite(eventStart) || !Number.isFinite(eventEnd)) continue;
+      if (!Number.isFinite(eventStart) || !Number.isFinite(eventEnd) || eventEnd <= eventStart) continue;
+      if (eventEnd <= start || eventStart >= end) continue;
+      const key = `${eventStart}-${eventEnd}`;
+      if (seenReserved.has(key)) continue;
+      seenReserved.add(key);
+      addBusySpan({
+        id: `reserved-${eventStart}`,
+        start: eventStart,
+        end: eventEnd,
+        mine: false,
+        linked: event.linked === true,
+        reserved: true,
+        unitCount: capacity,
+        name: String(event.name || "Reserved"),
+      });
+    }
 
+    // Luma events are space-wide, so they only mark the time they cover; they
+    // never make the machine look busy.
+    for (const event of Array.isArray(options.events) ? options.events : []) {
+      if (!event) continue;
+      const eventStart = Number(event.start);
+      const eventEnd = Number(event.end);
+      if (!Number.isFinite(eventStart) || !Number.isFinite(eventEnd) || eventEnd <= eventStart) continue;
       const from = Math.max(eventStart, start);
       const to = Math.min(eventEnd, end);
       if (to <= from) continue;
 
-      const name = String(event.name || "");
-      walkBlocks(from, to, (cell, duration) => {
-        cell.reservedCount += 1;
-        cell.reservedHours += duration / HOUR_MS;
-        cell.reservedNames.push(name);
-        cell.reservedStarts.push(eventStart);
+      segmentDays(from, to, (day, position) => {
+        day.events.push({
+          name: String(event.name || ""),
+          start: eventStart,
+          end: eventEnd,
+          top: position.top,
+          height: position.height,
+          url: event.url || "",
+        });
       });
     }
 
-    // A booking of the member's whose span is known but whose feed record is
-    // not (or which the caller passed without a resource) still marks its cells.
-    for (const booking of mine) {
-      if (booking.resourceId && !ids.has(booking.resourceId)) continue;
-      const from = Math.max(booking.start, start);
-      const to = Math.min(booking.end, end);
-      if (to <= from) continue;
+    for (const day of days) assignDayLanes(day.blocks, capacity);
 
-      walkBlocks(from, to, (cell) => {
-        cell.mine = true;
-      });
+    // A multi-unit resource is only unavailable when every allocated unit is
+    // in use. Sweep the booking counts and complement the full-capacity spans
+    // into exact free intervals for the summary line.
+    const changes = new Map();
+    for (const span of busy) {
+      changes.set(span.start, (changes.get(span.start) || 0) + span.units);
+      changes.set(span.end, (changes.get(span.end) || 0) - span.units);
     }
-
-    for (const row of rows) {
-      const blockHours = Math.max(1, row.to - row.from);
-      for (const cell of row.days) {
-        cell.share = (cell.hours + cell.reservedHours) / blockHours;
-        cell.level = bandForRate(cell.share, bands);
+    const times = [...new Set([start, end, ...changes.keys()])].sort((a, b) => a - b);
+    const full = [];
+    let active = 0;
+    let fullFrom = null;
+    for (let index = 0; index < times.length; index += 1) {
+      const time = times[index];
+      if (index > 0 && time > times[index - 1] && active >= capacity && fullFrom != null) {
+        full.push({ start: fullFrom, end: time });
+      }
+      active += changes.get(time) || 0;
+      if (active >= capacity) {
+        if (fullFrom == null) fullFrom = time;
+      } else {
+        fullFrom = null;
       }
     }
+    const merged = [];
+    for (const span of full) {
+      const last = merged[merged.length - 1];
+      if (!last || span.start > last.end) {
+        merged.push({ start: span.start, end: span.end });
+      } else {
+        last.end = Math.max(last.end, span.end);
+      }
+    }
+    const free = [];
+    let freeFrom = start;
+    for (const span of merged) {
+      if (span.start > freeFrom) free.push({ start: freeFrom, end: span.start });
+      freeFrom = Math.max(freeFrom, span.end);
+    }
+    if (freeFrom < end) free.push({ start: freeFrom, end });
 
     return {
       start: range.start,
       end: range.end,
       current: range.current,
-      bands,
+      hourFrom,
+      hourTo,
       days,
       weeks,
-      rows,
+      free,
+      capacity,
       resourceCount: ids.size,
     };
   }

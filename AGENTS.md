@@ -74,7 +74,8 @@ dashboard's notes field and, if they need to live on disk, into
   scripts, shared via `globalThis`).
 - `src/lib/config.js` — all tunables (labels, API host, type slugs, cache TTL).
 - `src/lib/url.js` — booking URL parsing/rewriting; used by both worlds.
-- `src/lib/groups.js` — API payload → menu model (grouping, ordering, labels).
+- `src/lib/groups.js` — API payload → menu model (grouping, ordering, labels,
+  resource allocations).
 - `src/lib/resource-picker.js` — fuzzy-search picker UI; the host supplies items
   and handlers, with Pin/Unpin as a footer action outside listbox options.
 - `src/lib/overview.js` — bookings/events/Luma payloads → pinned-overview model
@@ -82,8 +83,8 @@ dashboard's notes field and, if they need to live on disk, into
   by the page and the tests.
 - `src/lib/stats.js` — bookings → resource-statistics model (periods, month
   keys, day/hour buckets, colour bands, heatmap weeks) and the single-resource
-  day grid (`dayGrid`, `dayGridRange`); pure, loaded by the content script and
-  the tests.
+  availability grid (`dayGrid`, `dayGridRange`); pure, loaded by the content
+  script and the tests.
 - `src/lib/luma.js` — Luma public API helpers (source parsing, list/event URLs,
   ProseMirror description flattening); loaded by the background worker and the
   tests, never by the page.
@@ -266,7 +267,8 @@ dashboard's notes field and, if they need to live on disk, into
   Resources menu, or from the pins strip keeps the single-resource calendar open.
 - On a type/category or pinned single-resource calendar, the wrapper shows a
   `.onejob-calendar-scope-heading` above the pins strip with the category or
-  resource name. It is omitted on `/all`.
+  resource name. A single resource with `allocation > 1` appends
+  `N bookable units` to its detail line. It is omitted on `/all`.
 - Where the strip is mounted depends on `<main>`'s own display
   (`mountPinsBar()`): booking pages have a plain block `<main>` and the strip is
   its first child, but the personal pages (`/user/dashboard/*`) render
@@ -286,8 +288,10 @@ dashboard's notes field and, if they need to live on disk, into
   clicks are no-ops; `page.js` intercepts them in the capture phase and shifts
   the URL's `start`/`end` by the visible day count (7 for week, 1 for day),
   then dispatches `popstate` because React Router ignores raw `pushState`.
-- `cache.groupsVersion` is 3 (v2 caches are still used as a fallback while the
-  resource list is fetched).
+- `cache.groupsVersion` is 4 (v2/v3 caches are still used as a fallback while the
+  resource list is fetched). v4 added each resource's `Allocation` to the cached
+  list so the availability grid can tell partial use of a multi-unit resource
+  from a fully booked one.
 
 ## Pinned resources overview
 
@@ -666,7 +670,10 @@ dashboard's notes field and, if they need to live on disk, into
   If the feed exceeds `Allocation`, all used lanes stay visible. Bookings after
   a successful create are refetched so another spare appears when capacity
   remains. The full `Allocation` still controls availability, and the feed does
-  not map a booking to a particular physical unit. A record that names nobody
+  not map a booking to a particular physical unit. A workshop/resource event is
+  different: Nexudus holds the resource itself for the event, so the reserved
+  block gets `unitCount = Allocation` and fills every lane rather than looking
+  like one concurrent booking. A record that names nobody
   is never merged. Checked against the live feed: one
   member's 13:00–23:45 booking arrived as two records on the Enclosure 0,4mm, two
   on the MK4S and four linked copies on the "3D Printing Lab", which is not in the
@@ -698,9 +705,9 @@ dashboard's notes field and, if they need to live on disk, into
   checked live) and `G.linkedResourceIds` parses it in both directions; the
   copies carry the `linked` flag. A failed links fetch just leaves the map
   empty. The week view also reads the published resource's `Allocation`
-  for concurrent-unit capacity; this stays in memory and is not added to the
-  cached resource groups. Luma comes through the background worker and follows the overview's
-  `settings.lumaEvents`. Weeks are cached in memory for `config.weekGrid.cacheTtlMs`;
+  for concurrent-unit capacity; cache format v4 keeps the same public value in
+  the cached resource list for the availability grid. Luma comes through the
+  background worker and follows the overview's `settings.lumaEvents`. Weeks are cached in memory for `config.weekGrid.cacheTtlMs`;
   the open view refreshes every minute unless a dialog is open. Resources come
   from the published list, narrowed by `S.filterResources` and sorted by name.
 - **Model:** `lib/weekgrid.js::weekGrid` clips each booking to every day it
@@ -794,142 +801,151 @@ dashboard's notes field and, if they need to live on disk, into
   while `currentPinnedId()` is set. It is deliberately not shown on group, type
   or `/all` calendars: the booking feed has no resource filter, so a multi-
   resource grid would need the resource list and an average that is not what
-  "bookedness" means here. `dayGridPin()` also returns the name/group/type for
+  availability means here. `dayGridPin()` also returns the name/group/type for
   the pin marker.
-- **Setting:** the popup's *Bookings heatmap* toggle writes `settings.dayGrid`
-  (default `config.dayGrid.enabled`). `ensureDayGrid()` treats it like having no
-  pin and removes the card, so the toggle takes effect on the next ensure pass
-  without a reload. *Luma events in heatmap* writes
-  `settings.dayGridEvents` (default `config.dayGrid.events`); off means no
-  fetch, no dots, heatmap unchanged.
-- **Window:** `lib/stats.js::dayGridRange` aligns to the Monday of the current
-  week, goes `config.dayGrid.daysBack` days back and `daysAhead` days forward
-  (7 + 21 = 28 columns). The window is anchored to today, not to the week the
-  calendar shows, so browsing weeks does not move or refetch the grid.
-- **Model:** `lib/stats.js::dayGrid` clips each booking to the window, splits it
-  across local days and then across the configured hour blocks, and measures
-  `share` against the block's own length. With the default 6-hour blocks a
-  23:00–05:00 booking counts one hour in the first day's *evening* row and five
-  in the next day's *night* row; the night row is 00–06 of the same calendar
-  day, not "the night after". Levels come from `bandForRate(share, bands)`, so
-  `config.dayGrid.bands` is a share, not booked hours. The rows are top to
-  bottom in `config.dayGrid.buckets` order (morning, afternoon, evening, night).
+- **Setting:** the popup's *Resource availability* toggle writes
+  `settings.dayGrid` (default `config.dayGrid.enabled`). `ensureDayGrid()`
+  treats it like having no pin and removes the card, so the toggle takes effect
+  on the next ensure pass without a reload. *Luma events in availability grid*
+  writes `settings.dayGridEvents` (default `config.dayGrid.events`); off means
+  no fetch and no event strips, with the booking grid unchanged.
+- **Window:** `lib/stats.js::dayGridRange` starts at midnight today and goes
+  `config.dayGrid.daysBack` days back and `daysAhead` days forward (0 + 28 =
+  28 columns: today plus the next 27 days). Week labels still group the columns
+  by their Monday-start calendar week, so the first and last label can span a
+  partial week. The window is anchored to today, not to the week the calendar
+  shows, so browsing weeks does not move or refetch the grid; the daily ensure
+  signature includes the date so the window rolls forward at midnight.
+- **Model:** `lib/stats.js::dayGrid` clips each booking to the window, splits
+  it across the local days it touches and draws every segment as a continuous
+  exact-time block. `start`/`end` are the drawn day segment, clipped to the
+  visible `config.dayGrid.hourFrom`–`hourTo` axis (06:00–24:00 by default);
+  `rawStart`/`rawEnd` stay the whole booking for tooltips. `top` and `height`
+  are percentages of that axis in local wall-clock hours, including its
+  shorter or longer length across a DST change. `assignDayLanes()` puts
+  overlapping blocks in side-by-side lanes, but
+  only within one overlap cluster: a later non-overlapping block keeps the full
+  column width. The model also merges all booking and reservation spans and
+  returns the exact `free` intervals between them; the view uses those for the
+  "Next free" summary instead of asking the member to decode shaded cells.
 - **Data:** one `GET /en/bookings/fullCalendarBookings?showAll=&includeEventBlocks=true&start=…&end=…`
   per page (without `includeEventBlocks` the feed carries no `event: true`
   records), with the `AUTH_TOKEN` bearer token and the same headers as
   `fetchGroups`; records go through `S.normalizeRecords(payload,
-  O.parseTimestamp)`. The `event: true` copies the normaliser drops are kept
-  on the pinned resource as `state.dayGrid.eventBlocks` and merged into the
-  reserved spans in `mergedDayGridReserved()` (deduped by span, events feed
-  first); like the week view, a copy whose title only repeats the machine's
-  name is labelled "Event". Everything stays in memory (`state.dayGrid`); no new
-  storage key. A failed fetch renders an empty grid with a "Bookings
-  unavailable" note and retries after 60 s; responses for a superseded key are
-  dropped.
+  O.parseTimestamp, { perResource: true })`. The `event: true` copies the
+  normaliser drops are kept on the pinned resource as
+  `state.dayGrid.eventBlocks` and merged into the reserved spans in
+  `mergedDayGridReserved()` (deduped by span, events feed first); like the week
+  view, a copy whose title only repeats the machine's name is labelled "Event".
+  Everything stays in memory (`state.dayGrid`); no new storage key. A failed
+  fetch renders an empty grid with a "Bookings unavailable" note and retries
+  after 60 s; responses for a superseded key are dropped.
+- **Capacity:** `G.resourceListFromPayload` keeps the published resource's
+  `Allocation` (default 1) and cache format v4 stores it with the resource list.
+  `dayGridPin()` passes it into the model. A reserved event blocks the whole
+  resource, so it enters the sweep and lane layout with `unitCount = capacity`
+  while keeping `count = 1` (otherwise the shared tooltip would invent
+  "N bookings in this slot"). If the menu is off or an older cache
+  is in use, `ensureDayGrid()` lazily refreshes the resource list (at most once
+  a minute); until it lands the grid conservatively treats the resource as one
+  unit.
 - **Linked bookings:** the feed repeats one booking once per linked resource,
-  with the same `id` and `isLinked: true`. The heatmap therefore calls
-  `S.normalizeRecords(payload, O.parseTimestamp, { perResource: true })`, and
-  `S.dayGrid` filters by the pinned resource *before* deduping by id. Without
-  that order the primary record (another resource) wins the dedupe and the
-  pinned resource's time looks free. The tooltip says "(linked)" for such a
-  booking. The statistics screen keeps the default global dedupe.
+  with the same `id` and `isLinked: true`. The grid therefore filters by the
+  pinned resource *before* deduping by id. Without that order the primary
+  record (another resource) wins the dedupe and the pinned resource's time
+  looks free. Block tooltips use `OneJobWeekGrid.blockTooltip`, the same
+  formatter as Caro Week View (resource, time, booker, own/linked wording).
+  The statistics screen keeps the default global dedupe.
 - **Luma events:** `loadDayGridLuma()` asks the background worker for
   `onejob:luma-events` (the same message the overview uses), normalises the
   entries with `O.normalizeLumaEvent` and passes `{ start, end, name }` into
-  `S.dayGrid({ events })`. A cell they overlap gets `has-event` (a 4 px black
-  dot with a 1 px `--onejob-daygrid-line` ring) and the tooltip gives the
-  event's start time and name
-  (`eventNames`/`eventStarts` are parallel arrays); they never change the
-  booked share. Gated by `settings.dayGridEvents` alone (the popup's *Luma
-  events in heatmap*), so turning the overview's events off leaves the dots in
-  place; content.js only runs on the portal, so the origin check the overview
-  needs (`lumaAvailable()`) is not repeated here. The list is space-wide, so it
-  is fetched once per document and cached by the worker for 5 minutes.
-- **Own bookings:** `loadDayGridMine(pin)` fetches `/api/public/bookings/my` for
-  the same window (paged; naive local `FromTime`/`ToTime` via
+  `S.dayGrid({ events })`. They are drawn as narrow exact-time strips at the
+  right edge of the day column; their tooltip is `OneJobWeekGrid.eventTooltip`,
+  the same start-time-plus-name format as Caro Week View, and the day column's
+  own tooltip appends the same Luma event text so a thin strip is not the only
+  place to read it. They never count as busy or change the free intervals. Gated by
+  `settings.dayGridEvents` alone (the popup's *Luma events in availability
+  grid*), so turning the overview's events off leaves the strips in place;
+  content.js only runs on the portal, so the origin check the overview needs
+  (`lumaAvailable()`) is not repeated here. The list is space-wide, so it is
+  fetched once per document and cached by the worker for 5 minutes.
+- **Own bookings:** `loadDayGridMine(pin)` fetches `/api/public/bookings/my`
+  for the same window (paged; naive local `FromTime`/`ToTime` via
   `O.toQueryTimestamp`) and passes the records' `{ id, resourceId, start, end }`
-  into `S.dayGrid({ mine })`. A cell gets `is-mine` — a 3 px `--bs-success` bar
-  along the bottom (`::before`; the Luma dot is `::after`) — and the tooltip
-  says "your booking". No extra setting: it follows the session token, and the
-  endpoint is the same one the overview's My bookings card uses.
+  into `S.dayGrid({ mine })`. Own blocks are green. No extra setting: it
+  follows the session token, and the endpoint is the same one the overview's
+  My bookings card uses. A mine span missing from the calendar feed is still
+  drawn because it blocks the resource.
 - **Finished bookings are not in that endpoint.** Nexudus documents it as
-  returning the member's *active* bookings, so a booking that ended yesterday is
-  never in the response and the bar could only ever appear on today and later.
-  The heatmap therefore also recognises the member's own rows in the calendar
-  feed it already fetches (`normalizeRecords` keeps `coworkerId`/
-  `coworkerName`): the first `/api/public/bookings/my` record that names its
-  coworker tells it who the member is (`state.dayGrid.me`, passed as
-  `S.dayGrid({ me })`), and a record of the pinned resource whose
-  `coworkerId`/`coworkerFullName` matches is marked. A booking id in the `mine`
-  list marks the record too, which is what covers a *linked* booking: the feed
-  repeats it once per resource under the same id while `my` names the primary
-  resource only. If `my` is empty (no active bookings) there is no identity to
-  learn and finished bookings stay unmarked — the tooltip then shows the
-  booking without "your booking".
+  returning the member's *active* bookings, so a booking that ended yesterday
+  is never in the response. The grid therefore also recognises the member's
+  own rows in the calendar feed it already fetches (`normalizeRecords` keeps
+  `coworkerId`/`coworkerName`): the first `/api/public/bookings/my` record
+  that names its coworker tells it who the member is (`state.dayGrid.me`,
+  passed as `S.dayGrid({ me })`), and a record of the pinned resource whose
+  `coworkerId`/`coworkerFullName` matches is marked. A booking id in the
+  `mine` list marks the record too, which is what covers a *linked* booking:
+  the feed repeats it once per resource under the same id while `my` names
+  the primary resource only. If `my` is empty (no active bookings) there is no
+  identity to learn and finished bookings stay unmarked.
 - **Rebuild key:** `dayGridKey()` = pin id + window start day + data revision +
   visible week. The `MutationObserver` schedules an ensure pass for every DOM
   mutation, so the grid must not be rebuilt unconditionally; `revision` only
   changes when a fetch lands.
-- **Click:** every square links to that day's week — the current query with
-  `start`/`end` set to Monday 00:00 → +7 days and `onejob-resource` re-added —
-  so middle-click/new-tab work. A plain click writes the full pin marker
-  (`rememberPinnedResource`) and does `history.pushState` + a `PopStateEvent`,
-  the same mechanism `page.js` uses for the ◀ ▶ buttons; `page.js`'s patched
-  `pushState` is not involved (the content script has its own `history`
-  wrapper), but the URL stays a calendar URL of the pinned type, so nothing is
-  rewritten. If a future portal stops reacting to the dispatched event, switch
-  the handler to `location.assign(cell.href)`.
+- **Click:** every day column links to that day's week — the current query
+  with `start`/`end` set to Monday 00:00 → +7 days and `onejob-resource`
+  re-added — so middle-click/new-tab work. A plain click writes the full pin
+  marker (`rememberPinnedResource`) and does `history.pushState` + a
+  `PopStateEvent`, the same mechanism `page.js` uses for the ◀ ▶ buttons;
+  `page.js`'s patched `pushState` is not involved (the content script has its
+  own `history` wrapper), but the URL stays a calendar URL of the pinned type,
+  so nothing is rewritten. If a future portal stops reacting to the dispatched
+  event, switch the handler to `location.assign(day.href)`.
 - **Rendering:** one CSS grid,
-  `max-content repeat(28, minmax(18px, 28px))` with `justify-content:
-  space-between`: week labels span seven columns, then a weekday row (`Mon` …
-  `Sun` from one `en-GB` short-weekday formatter), then the four rows with a
-  label column plus square anchors, then the day-of-month row at the bottom
-  under the night row. 18px is the narrowest column that still fits a
-  three-letter weekday (the labels are `0.55rem`, the numbers `0.6rem`). The
-  weekday and date spans share `headerCell()` in `renderDayGrid()` (so
-  `is-today`, `is-weekend` and the full-date `title` stay in step) and the same
-  `.onejob-daygrid-weekday` / `.onejob-daygrid-daynum` styles. Cells before
-  today get `is-past` (`opacity: 0.35`), so last week and the elapsed part of
-  this week read as history — but only an *empty* past square is dimmed
-  (`is-past.level-0` without `is-mine`, `has-reserved` or `has-event`): the
-  opacity applies to the whole square, markers included, so dimming a past
-  booking hid its level colour and its green bar and a booking made yesterday
-  looked unmarked. Saturday and Sunday get `is-weekend` and today
-  gets `is-today`, but only their weekday labels and day numbers change: the
-  weekend ones are bold and today's are bold and `--bs-primary`. The squares
-  carry no outline and there is no rule between weeks — rings on the weekend
-  columns, on today and a hairline on every Monday all competed with the level
-  colour, which is what the grid is for; the only edge a cell has is the
-  hover/focus ring. Empty weekend squares keep only 55% of their level-0 fill
-  and mix the rest back into `--bs-body-bg` (Apple Calendar's quieter weekend
-  columns), so the weekend recedes without a line; a booked weekend block keeps
-  its level colour.
-  `pointerover`/`pointerleave`
-  toggle `is-hover` on the four cells of a day with a 1 px
-  `--bs-primary-border-subtle` ring; only `:focus-visible` uses the full 2 px
-  primary outline. The card scrolls
-  horizontally instead of wrapping when 28 columns no longer fit.
-- **Colours:** `.onejob-daygrid-level-0…4` in `portal.css`; level 0 is
-  `--bs-tertiary-bg`, levels 1–4 mix 12/28/48/72% of `--bs-primary` into
-  `--bs-body-bg` with `color-mix` (the manifest's minimum Chrome 111 has it).
-  `[data-bs-theme="dark"]` overrides them: level 0 sits on `--bs-secondary-bg`
-  and levels 1–4 mix 30/48/66/84%, because a 12% tint disappears into `#212529`.
-  The dark hover ring uses a 60% primary mix for the same reason. No hardcoded
-  `#0d6efd`.
-- **Tests:** `tests/stats.test.mjs` covers the 28-day Monday alignment, the
-  four rows and their `from`/`to`, midnight and block splits, the share bands,
-  empty data and the `daysBack`/`daysAhead` overrides. `tests/fixture.html`
-  keeps an incoming `?onejob-resource=<id>` when it rewrites the URL, so the
-  pinned calendar (and the grid) can be opened directly.
+  `max-content repeat(28, minmax(18px, 1fr))`: week labels span seven columns,
+  then a weekday row (`Mon` … `Sun` from one `en-GB` short-weekday formatter),
+  then a 06:00–24:00 scale column plus the 28 tall day columns, then day-of-month
+  numbers at the bottom. 18px is the narrowest column that still fits a
+  three-letter weekday; wider windows distribute the spare width across the
+  columns. The weekday and date spans share `headerCell()` in
+  `renderDayGrid()` (so `is-today`, `is-weekend`, `is-visible-week` and the
+  full-date `title` stay in step). The week whose Monday is in the calendar
+  URL is tinted across its seven day columns and labels (`is-visible-week`),
+  whether it was reached by clicking a column or by the portal's own week
+  navigation. Saturday/Sunday columns are slightly quieter and today's
+  labels and numbers are `--bs-primary`; past columns are only dimmed when
+  empty of busy context. The card scrolls horizontally instead of wrapping
+  when 28 columns no longer fit.
+- **Blocks and scale:** day columns are `--onejob-daygrid-height` (192px) tall
+  with faint hour lines every six visible hours. Regular bookings use the portal
+  primary colour, own bookings `--bs-success`, workshop reservations an orange
+  repeating-linear-gradient hatch, linked bookings an inset ring, and Luma
+  events a 2px emphasis-coloured strip at the right edge. Dark theme uses the
+  same Bootstrap variables; no hardcoded `#0d6efd`.
+- **Now and summary:** today carries a translucent elapsed-time overlay whose
+  bottom edge is the current-time line; pointer events pass through it so
+  block tooltips still work. `nextDayGridFreeGap()` picks the first model
+  `free` interval with at least 30 minutes left after now. The line reads
+  `Next free: now – tomorrow 08:00`, `today 14:00–18:00`, or the exact
+  weekday/date for later gaps. `scheduleDayGridSummary()` refreshes the summary
+  and the elapsed overlay at minute boundaries while the page stays open,
+  without refetching or rebuilding the grid.
+- **Tests:** `tests/stats.test.mjs` covers the 28-day future window and partial calendar-week grouping,
+  exact-time blocks on the 06:00–24:00 axis, midnight splits and clipping,
+  overlap lanes and cluster widths, free
+  gaps, multi-unit capacity, empty data, Luma strips, own/linked bookings,
+  reservations and the `daysBack`/`daysAhead` overrides. `tests/fixture.html` keeps an incoming
+  `?onejob-resource=<id>` when it rewrites the URL, so the pinned calendar
+  (and the grid) can be opened directly.
 
 ## First-run onboarding
 
 - The tour is a **feature tour**, not a menu tour: intro → pin one machine →
-  the pinned calendar's 4 × 28 heatmap → Caro Week View → Booking Overview →
+  the pinned calendar's availability grid → Caro Week View → Booking Overview →
   the toolbar settings → quick open and keyboard help → Resource statistics.
   `src/lib/tour.js` is the card; `content.js::tourSteps` owns the conditional
   steps. The pin step is **blocking**: `step.blocked` disables
-  *Next* (and ArrowRight) until `state.pins` is non-empty, so the heatmap step
+  *Next* (and ArrowRight) until `state.pins` is non-empty, so the availability step
   always has a machine to follow. `togglePin` records the machine pinned during
   that step in `state.tourPinId` and advances; `tourPin()` prefers it over the
   active or first pin. The pin step stays in the array even when a pin already
@@ -938,8 +954,8 @@ dashboard's notes field and, if they need to live on disk, into
   would unpin) and *Next* is enabled. The tour always starts at step 1; only a
   resumed tour starts further in, and `tour.js` hides Back up to `startedAt` so
   the steps before it cannot be reached. The pin step is dropped when
-  `tourGroup()` finds nothing to pin, and the heatmap step when *Bookings
-  heatmap* is off. The Caro Week View steps are omitted when that feature is
+  `tourGroup()` finds nothing to pin, and the availability step when *Bookings
+  availability* is off. The Caro Week View steps are omitted when that feature is
   switched off or no usable scope exists; the quick-open step adapts when
   single-key shortcuts are disabled.
 - No backdrop. The targets sit inside the portal's navbar, our dropdown and the
@@ -956,12 +972,12 @@ dashboard's notes field and, if they need to live on disk, into
   re-render, so a stored element reference goes stale.
   `lib/tour.js::place()` and `center()` are pure and covered by
   `tests/tour.test.mjs`.
-- The heatmap step is **one step with two states**. Without `#onejob-day-grid`
+- The availability step (internally still `heatmap`) is **one step with two states**. Without `#onejob-day-grid`
   it points at the active pin chip, says only where the tour is going ("Next
   stop: <machine>'s calendar…") and its primary button writes
   `onejob:tour-resume` (`sessionStorage`, `{ version, step, at }`), calls
   `rememberPinnedResource(pin)` and `location.assign(tourPinHref(pin))`. The
-  full legend (dot, green bar, orange bar) is only shown once the grid is on
+  full legend (Luma strip, green block, orange hatch) is only shown once the grid is on
   screen — explaining it before the page change read as if it had already
   happened. The next page consumes the marker in `maybeStartTour` and starts at
   the same step index (`startIndex`), so Back still works. The marker is
@@ -1025,10 +1041,10 @@ dashboard's notes field and, if they need to live on disk, into
   `.onejob-overview-overlay`, `.onejob-picker` and `.onejob-keyboard-dialog`**
   (shadow-root clicks retarget to the host inside it). Escape in either native
   dialog is left for that dialog to dismiss, keeping the tour open. Pinning
-  during the pin step advances to the heatmap step.
+  during the pin step advances to the availability step.
 - `tests/fixture.html?tour=1` forces the tour; without the parameter the fixture
   store counts it as seen. The dev server cannot answer the portal route the
-  heatmap step navigates to, so `?onejob-resource=<id>` is how the post-resume
+  availability step navigates to, so `?onejob-resource=<id>` is how the post-resume
   state is checked. `tests/screenshots.html` always marks it seen.
 
 ## Luma events

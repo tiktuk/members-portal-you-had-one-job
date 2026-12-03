@@ -12,6 +12,7 @@
 
   const MINUTE_MS = 60 * 1000;
   const HOUR_MS = 60 * MINUTE_MS;
+  const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
 
   function pad(value) {
     return String(value).padStart(2, "0");
@@ -175,8 +176,8 @@
   }
 
   /**
-   * Bookings take their `count` of adjacent capacity lanes. Over-capacity
-   * overlaps extend the lane count so no booking is hidden.
+   * Bookings take their `unitCount` (normally `count`) of adjacent capacity
+   * lanes. Over-capacity overlaps extend the lane count so no booking is hidden.
    */
   function assignLanes(blocks) {
     let cluster = [];
@@ -196,7 +197,7 @@
         laneEnds.length = 0;
         clusterEnd = -Infinity;
       }
-      const units = Math.max(1, Math.floor(Number(block.count) || 1));
+      const units = Math.max(1, Math.floor(Number(block.unitCount ?? block.count) || 1));
       let lane = -1;
       for (let candidate = 0; candidate <= laneEnds.length; candidate += 1) {
         let available = true;
@@ -394,6 +395,9 @@
               rawStart: eventStart,
               rawEnd: eventEnd,
               count: 1,
+              // A resource event blocks the resource itself, not merely one
+              // of its concurrently bookable units.
+              unitCount: byId.get(resourceId)?.capacity || 1,
               mine: false,
               linked: event.linked === true || resourceId !== ownId,
               reserved: true,
@@ -527,6 +531,33 @@
     return result;
   }
 
+  function clockLabel(stamp) {
+    return CLOCK.format(new Date(stamp));
+  }
+
+  /** Native tooltip shared by the week grid and the single-resource day grid. */
+  function blockTooltip(block, resourceName) {
+    const parts = [];
+    if (resourceName) parts.push(String(resourceName));
+    parts.push(`${clockLabel(block.rawStart)}–${clockLabel(block.rawEnd)}`);
+    if (block.name) parts.push(String(block.name));
+    if (block.mine && !block.reserved) parts.push("your booking");
+    if (block.count > 1) parts.push(`${block.count} bookings in this slot`);
+    if (block.linked) {
+      parts.push(
+        block.reserved
+          ? "linked: event on a connected resource, which blocks this one too"
+          : "linked: booked on a connected machine, which blocks this one too",
+      );
+    }
+    return parts.join(" · ");
+  }
+
+  /** Luma event tooltip shared by both grids. */
+  function eventTooltip(event) {
+    return `${clockLabel(event.start)} ${event.name || ""}`.trim();
+  }
+
   /** "17 Nov – 23 Nov" for the header. */
   function weekTitle(start) {
     const format = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
@@ -534,6 +565,8 @@
   }
 
   globalThis.OneJobWeekGrid = {
+    blockTooltip,
+    eventTooltip,
     machineColorMap,
     ownedResourceIds,
     slotAt,

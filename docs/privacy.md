@@ -1,6 +1,6 @@
 # Privacy Policy — Members portal, you had one job
 
-Last updated: 19 November 2026
+Last updated: 3 December 2026
 
 **Members portal, you had one job** is a browser extension that adds resource
 filters, pinned single-resource calendars, a pinned-resources overview and a
@@ -23,10 +23,10 @@ goes to your own portal.
   in the toolbar popup, including whether related machines are coloured in the
   Caro Week View and whether single-key shortcuts are enabled.
 - **Resource groups and bookings.** The extension reads the portal's resource
-  list (type, group and name) to build the Resources menu, and booking records to
-  fill the overview cards and Caro Week View. Booking records include the name of the member who
-  booked a shared resource, which the portal already shows you on its own
-  calendar.
+  list (type, group, name and bookable capacity) to build the Resources menu,
+  and booking records to fill the overview cards and Caro Week View. Booking
+  records include the name of the member who booked a shared resource, which
+  the portal already shows you on its own calendar.
 - **Resource statistics.** Booking times for the resources published in the
   portal are aggregated on your device to show the statistics screen. The
   cached records contain only the booking id, the resource id and the booking's
@@ -58,7 +58,8 @@ Everything stays on your device, in the extension's own local storage:
 
 - Pins and settings, including the week-view machine-colours preference and
   the single-key shortcuts preference (one local boolean).
-- A cached copy of the resource groups, so the Resources menu opens instantly.
+- A cached copy of the resource groups and their public capacity, so the
+  Resources menu and availability grid open instantly.
 - The portal session, so the overview page works without reopening the portal.
 - A cached copy of the booking times used by the statistics screen (resource id,
   start and end; no member names), so it opens instantly. The current month is
@@ -75,7 +76,7 @@ Only requests to services you already use:
   to read the resource list and your bookings and, when you confirm one in the
   overview, to create or cancel that booking.
 - **The space's public events calendar** (Luma's public API), to list upcoming
-  events in the overview and mark them on the calendar heatmap. Only public
+  events in the overview and mark them on the calendar availability grid. Only public
   event data is requested; nothing about you is sent. This can be turned off
   with the popup's two Luma event toggles.
 

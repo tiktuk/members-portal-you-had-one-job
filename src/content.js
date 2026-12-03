@@ -17,6 +17,7 @@
   const S = globalThis.OneJobStats;
   const O = globalThis.OneJobOverview;
   const T = globalThis.OneJobTour;
+  const W = globalThis.OneJobWeekGrid;
   if (!cfg || !U || !K || !G) return;
 
   const NAV_ID = "onejob-nav-item";
@@ -71,9 +72,9 @@
     tourPending: false,
     tourRequested: false,
     tourTimer: 0,
-    /** The pin made during the tour's pin step; the heatmap step follows it. */
+    /** The pin made during the tour's pin step; the availability step follows it. */
     tourPinId: "",
-    /** Fetch state of the single-resource day/time heatmap. */
+    /** Fetch state of the single-resource availability grid. */
     dayGrid: {
       key: "",
       status: "idle",
@@ -95,6 +96,8 @@
       reserved: [],
       /** `event: true` copies of workshops from the bookings feed. */
       eventBlocks: [],
+      summaryTimer: 0,
+      resourcesRequestedAt: 0,
     },
   };
 
@@ -135,7 +138,7 @@
     scheduleEnsure();
 
     if (hasExtensionApis) state.tourRequested = await consumeTourRequest();
-    // A resumed tour only needs the calendar heatmap, so it does not wait for
+    // A resumed tour only needs the calendar availability grid, so it does not wait for
     // the group list the menu steps need.
     const resuming = Boolean(readTourResume());
     if (resuming) scheduleTour();
@@ -215,6 +218,8 @@
       state.settings.navMenu,
       state.pins.map((pin) => pin.id).join(","),
       currentPinnedId(),
+      // The availability grid's future window rolls forward at midnight.
+      new Date().toDateString(),
     ].join("|");
   }
 
@@ -1472,6 +1477,7 @@
         type: pin.type || info.type,
         group: pin.group || "",
         resourceId: pin.id,
+        allocation: pin.allocation,
         label: name || "Pinned resource",
         categoryLabel,
       };
@@ -1517,7 +1523,7 @@
    * First-run feature tour
    *
    * Pinning is the way in, but the point of the extension is what it opens:
-   * the calendar heatmap, the booking overview and the statistics screen. The
+   * the calendar availability grid, the booking overview and the statistics screen. The
    * tour pins one machine, follows it to its calendar (the page change is
    * bridged by a sessionStorage marker), then opens the two overlays and shows
    * the settings that switch all of it on.
@@ -1592,7 +1598,7 @@
     const version = Number(cfg.onboarding.version) || 1;
     const seen = Number(state.settings.onboardingVersion || 0) >= version;
 
-    // A resumed tour is this visit continuing after the heatmap step's
+    // A resumed tour is this visit continuing after the availability step's
     // navigation, so the seen marker is already written and must not stop it.
     const resume = readTourResume();
     const steps = tourSteps(tourGroup());
@@ -1703,7 +1709,7 @@
       },
     ];
 
-    // Pinning is the way in; the heatmap step then opens that machine's
+    // Pinning is the way in; the availability step then opens that machine's
     // calendar. Keep the pin step even when a pin exists so it adapts to that
     // pin without changing the count across the page change.
     if (group) steps.push(tourPinStep(group));
@@ -1741,8 +1747,8 @@
       title: () => (pinned() ? "Your pinned machine" : "Pin the machine you book most"),
       body: () =>
         pinned()
-          ? `You already have ${tourPin().name || "a machine"} pinned. The tour carries on with its calendar, where the heatmap lives.`
-          : "Press the pin icon at the right of a machine's row. The tour carries on with that machine's calendar, where the heatmap lives.",
+          ? `You already have ${tourPin().name || "a machine"} pinned. The tour carries on with its calendar, where the availability grid lives.`
+          : "Press the pin icon at the right of a machine's row. The tour carries on with that machine's calendar, where the availability grid lives.",
       enter: () => {
         if (pinned()) {
           closeMenu();
@@ -1761,14 +1767,14 @@
   }
 
   /**
-   * The heatmap lives on the pinned resource's calendar, so this step either
+   * The availability grid lives on the pinned resource's calendar, so this step either
    * navigates there (and the tour resumes on the next page) or, once the page
    * has it, simply points at the grid.
    */
   function tourHeatmapStep() {
     return {
       id: "heatmap",
-      title: "A 4 × 28 heatmap on its calendar",
+      title: "When is it free?",
       body: heatmapBody,
       enter: () => {
         closeMenu();
@@ -1851,13 +1857,13 @@
 
   function heatmapBody() {
     if (dayGridMounted()) {
-      return "This is the 28-day heatmap: morning, afternoon, evening and night for last week and the next three. A black dot marks a Luma event, a green bar along the bottom your own booking and an orange bar a workshop reservation; the square's colour is how much of that six-hour block is booked. Click a square to open that day's week.";
+      return "This is the 28-day availability grid: blank time is free and the exact busy blocks are drawn at their real times. The line above names the next free slot. A black strip marks a Luma event, green is your booking and orange hatching a workshop reservation. Click a day to open its week.";
     }
     const pin = tourPin();
     if (pin) {
-      return `Next stop: ${pin.name || "the pin"}'s calendar, where a 4 × 28 heatmap under the strip shows when it is booked — morning, afternoon, evening and night, last week and the next three.`;
+      return `Next stop: ${pin.name || "the pin"}'s calendar, where an availability grid under the strip shows exact busy and free times for the next 28 days.`;
     }
-    return "Pin a machine and its calendar gets a 4 × 28 heatmap under the strip: morning, afternoon, evening and night for last week and the next three.";
+    return "Pin a machine and its calendar gets an availability grid under the strip: exact busy and free times for the next 28 days.";
   }
 
   function dayGridMounted() {
@@ -2079,7 +2085,7 @@
     );
   }
 
-  /** The pin the heatmap step opens: the one pinned during the tour first. */
+  /** The pin the availability step opens: the one pinned during the tour first. */
   function tourPin() {
     const justPinned = state.tourPinId
       ? state.pins.find((pin) => pin.id === state.tourPinId)
@@ -2238,10 +2244,14 @@
       : "";
 
     if (scope.resourceId) {
+      const resource = findResource(scope.resourceId);
+      const allocation = Math.floor(Number(scope.allocation ?? resource?.allocation));
+      const detail = [category, type];
+      if (allocation > 1) detail.push(`${allocation} bookable units`);
       return {
         kicker: "Resource",
         title: scope.label || "Pinned resource",
-        detail: [category, type]
+        detail: detail
           .filter((value, index, values) => value && values.indexOf(value) === index)
           .join(" · "),
       };
@@ -2433,13 +2443,12 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Day/time heatmap (single-resource calendar)
+   * Availability grid (single-resource calendar)
    *
-   * A 4 × 28 grid under the pins: 28 days across, morning / afternoon /
-   * evening / night down. It only exists while a pin is the only resource on
-   * screen, because the booking feed returns every resource and there is no
-   * per-resource filter; the rows are coloured by that resource's booked
-   * share of each six-hour block.
+   * A continuous 06:00–24:00 grid under the pins: the next 28 days across, with
+   * bookings and reservations drawn at their exact times. It
+   * only exists while a pin is the only resource on screen, because the
+   * booking feed returns every resource and there is no per-resource filter.
    * ------------------------------------------------------------------ */
 
   function ensureDayGrid() {
@@ -2463,14 +2472,23 @@
       grid = document.createElement("section");
       grid.id = DAY_GRID_ID;
       grid.className = "onejob-daygrid";
-      grid.setAttribute("aria-label", "Bookings per day and time of day");
+      grid.setAttribute("aria-label", "Booked and free time by day");
       grid.addEventListener("click", onDayGridClick);
-      grid.addEventListener("pointerover", onDayGridPointerOver);
-      grid.addEventListener("pointerleave", () => setDayGridHover(grid, ""));
       wrap.appendChild(grid);
     }
 
     mountStrip(wrap, main, document.getElementById(PINS_BAR_WRAP_ID));
+    // Capacity comes from the published resource list. The list is optional
+    // for the menu, so a pinned multi-unit resource fetches it lazily here;
+    // without it the grid conservatively treats the resource as one unit.
+    const resourceDetails = findResource(pin.id);
+    if (
+      !Number.isFinite(Number(resourceDetails?.allocation)) &&
+      Date.now() - state.dayGrid.resourcesRequestedAt > 60000
+    ) {
+      state.dayGrid.resourcesRequestedAt = Date.now();
+      refreshGroups();
+    }
     loadDayGrid(pin);
     loadDayGridLuma();
     loadDayGridMine(pin);
@@ -2497,6 +2515,7 @@
       name: session?.name || resource?.name || "",
       group: session?.group || resource?.group || "",
       type: session?.type || resource?.type || info.type,
+      allocation: resource?.allocation,
     };
   }
 
@@ -2668,10 +2687,10 @@
   }
 
   /**
-   * The member's own bookings, so their cells can be marked. Nexudus returns
+   * The member's own bookings, so their blocks can be marked. Nexudus returns
    * only *active* bookings here ("List My Bookings"), so a finished one never
    * arrives; the records are kept whole (id, resource, span) and the first one
-   * that names its coworker also tells the heatmap who the member is, which is
+   * that names its coworker also tells the grid who the member is, which is
    * how a finished booking is recognised in the calendar feed. Times are naive
    * local strings.
    */
@@ -2760,7 +2779,7 @@
   /**
    * Workshop reservations of the pinned resource, from the same
    * `fullCalendarEvents` feed the overview's *Reserved* rows use. They block
-   * the resource, so the heatmap counts them; space-wide events
+   * the resource, so the grid draws them as busy; space-wide events
    * (`resourceId: 0`) are ignored.
    */
   async function loadDayGridReserved(pin) {
@@ -2841,11 +2860,11 @@
 
   function renderDayGrid(grid, pin) {
     const config = cfg.dayGrid || {};
-    const model = S.dayGrid(state.dayGrid.records, [{ id: pin.id }], {
+    const model = S.dayGrid(state.dayGrid.records, [{ id: pin.id, allocation: pin.allocation }], {
       daysBack: config.daysBack,
       daysAhead: config.daysAhead,
-      buckets: config.buckets,
-      bands: config.bands,
+      hourFrom: config.hourFrom,
+      hourTo: config.hourTo,
       events: dayGridLumaEnabled() ? state.dayGrid.events : [],
       mine: state.dayGrid.mine,
       me: state.dayGrid.me,
@@ -2853,6 +2872,8 @@
     });
     const now = new Date();
     const visible = visibleWeekKey();
+    const visibleWeek = model.weeks.find((week) => S.dayKey(week.start) === visible)?.index;
+    const inVisibleWeek = (day) => visibleWeek != null && day.weekIndex === visibleWeek;
     const today = S.dayKey(now);
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
@@ -2865,6 +2886,7 @@
     for (const week of model.weeks) {
       const label = document.createElement("span");
       label.className = `onejob-daygrid-week${S.dayKey(week.start) === visible ? " is-visible" : ""}`;
+      label.style.gridColumn = `span ${week.span || 7}`;
       label.textContent = week.label;
       label.title = weekRangeLabel(week.start);
       table.appendChild(label);
@@ -2878,6 +2900,7 @@
         className,
         day.key === today ? "is-today" : "",
         weekday === 0 || weekday === 6 ? "is-weekend" : "",
+        inVisibleWeek(day) ? "is-visible-week" : "",
       ].filter(Boolean).join(" ");
       node.title = dayLabel(day.date);
       return node;
@@ -2892,41 +2915,46 @@
       table.appendChild(name);
     }
 
-    for (const row of model.rows) {
-      const label = document.createElement("span");
-      label.className = "onejob-daygrid-row";
-      label.textContent = row.label;
-      label.title = `${padHour(row.from)}:00–${padHour(row.to % 24)}:00`;
-      table.appendChild(label);
+    const scale = document.createElement("span");
+    scale.className = "onejob-daygrid-scale";
+    scale.setAttribute("aria-hidden", "true");
+    const axisHours = model.hourTo - model.hourFrom;
+    const tickStep = axisHours <= 12 ? 3 : 6;
+    const ticks = [];
+    for (let hour = model.hourFrom; hour < model.hourTo; hour += tickStep) ticks.push(hour);
+    ticks.push(model.hourTo);
+    table.style.setProperty("--onejob-daygrid-tick", `${(tickStep / axisHours) * 100}%`);
+    for (const hour of [...new Set(ticks)]) {
+      const tick = document.createElement("span");
+      tick.style.top = `${((hour - model.hourFrom) / axisHours) * 100}%`;
+      tick.textContent = `${padHour(hour)}:00`;
+      scale.appendChild(tick);
+    }
+    table.appendChild(scale);
 
-      for (const cell of row.days) {
-        const link = document.createElement("a");
-        const weekday = cell.date.getDay();
-        link.className = [
-          "onejob-daygrid-cell",
-          `onejob-daygrid-level-${cell.level}`,
-          cell.key === today ? "is-today" : "",
-          cell.date.getTime() < todayStart ? "is-past" : "",
-          weekday === 0 || weekday === 6 ? "is-weekend" : "",
-          cell.eventCount ? "has-event" : "",
-          cell.reservedCount ? "has-reserved" : "",
-          cell.mine ? "is-mine" : "",
-        ].filter(Boolean).join(" ");
-        link.href = dayGridHref(cell.date, pin);
-        link.dataset.day = cell.key;
-        const text = dayGridCellLabel(cell, row);
-        link.title = text;
-        link.setAttribute("aria-label", text);
-        if (cell.reservedCount) {
-          const bar = document.createElement("span");
-          bar.className = "onejob-daygrid-reserved";
-          link.appendChild(bar);
-        }
-        table.appendChild(link);
-      }
+    for (const day of model.days) {
+      const link = document.createElement("a");
+      const weekday = day.date.getDay();
+      link.className = [
+        "onejob-daygrid-day",
+        day.key === today ? "is-today" : "",
+        day.date.getTime() < todayStart ? "is-past" : "",
+        weekday === 0 || weekday === 6 ? "is-weekend" : "",
+        inVisibleWeek(day) ? "is-visible-week" : "",
+      ].filter(Boolean).join(" ");
+      link.href = dayGridHref(day.date, pin);
+      link.dataset.day = day.key;
+      const text = dayGridDayLabel(day);
+      link.title = text;
+      link.setAttribute("aria-label", text);
+
+      for (const block of day.blocks) link.appendChild(dayGridBlockNode(block, pin));
+      for (const event of day.events) link.appendChild(dayGridEventNode(event));
+      if (day.key === today) link.appendChild(dayGridElapsedNode(day, now, model));
+      table.appendChild(link);
     }
 
-    // The dates sit under the squares so the weekday names can sit above them.
+    // The dates sit under the columns so the weekday names can sit above them.
     const dateCorner = document.createElement("span");
     dateCorner.className = "onejob-daygrid-corner";
     table.appendChild(dateCorner);
@@ -2936,19 +2964,51 @@
       table.appendChild(number);
     }
 
-    if (!state.dayGrid.error) {
-      grid.replaceChildren(table);
-      return;
+    const content = [];
+    if (state.dayGrid.error) {
+      const note = document.createElement("p");
+      note.className = "onejob-daygrid-note";
+      note.textContent = "Bookings unavailable";
+      content.push(note);
+    } else {
+      content.push(dayGridSummary(model, now));
     }
-
-    // The grid itself is self-explanatory; only a failed fetch needs a word.
-    const note = document.createElement("p");
-    note.className = "onejob-daygrid-note";
-    note.textContent = "Bookings unavailable";
-    grid.replaceChildren(note, table);
+    content.push(table);
+    grid.replaceChildren(...content);
+    scheduleDayGridSummary(grid, model);
   }
 
-  /** Every square of a week links to that week's calendar. */
+  /** Keep "now" in the next-free line honest while the page stays open. */
+  function scheduleDayGridSummary(grid, model) {
+    if (state.dayGrid.summaryTimer) clearTimeout(state.dayGrid.summaryTimer);
+    const update = () => {
+      const node = grid.isConnected ? grid.querySelector(".onejob-daygrid-summary") : null;
+      if (!node) {
+        state.dayGrid.summaryTimer = 0;
+        return;
+      }
+      const now = new Date();
+      const gap = nextDayGridFreeGap(model, now);
+      node.textContent = gap
+        ? `Next free: ${dayGridFreeLabel(gap, now)}`
+        : "No free time in these four weeks.";
+      const elapsed = grid.querySelector(".onejob-daygrid-elapsed");
+      if (elapsed) {
+        elapsed.style.height = `${dayGridElapsedHeight(
+          Number(elapsed.dataset.start),
+          Number(elapsed.dataset.end),
+          now,
+        )}%`;
+      }
+      state.dayGrid.summaryTimer = setTimeout(
+        update,
+        (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 20,
+      );
+    };
+    state.dayGrid.summaryTimer = setTimeout(update, 1000);
+  }
+
+  /** Every column links to that day's week. */
   function dayGridHref(date, pin) {
     const params = new URLSearchParams(location.search);
     const monday = S.dayGridRange({ now: date }).current;
@@ -2959,25 +3019,116 @@
     return `${location.pathname}?${params.toString()}${location.hash}`;
   }
 
-  function dayGridCellLabel(cell, row) {
-    const date = dayLabel(cell.date);
-    const bookings = `${cell.count} ${cell.count === 1 ? "booking" : "bookings"}${cell.linked ? " (linked)" : ""}`;
-    const share = Math.round(cell.share * 100);
-    const hours = cell.reservedHours > 0
-      ? `${S.formatHours(cell.hours)} booked + ${S.formatHours(cell.reservedHours)} reserved`
-      : `${S.formatHours(cell.hours)} booked`;
-    const mine = cell.mine ? " · your booking" : "";
-    const reserved = cell.reservedNames?.length
-      ? ` · Reserved: ${cell.reservedNames
-          .map((name, index) => `${timeLabel(cell.reservedStarts[index])} ${name}`)
-          .join(", ")}`
-      : "";
-    const events = cell.eventNames?.length
-      ? ` · Luma: ${cell.eventNames
-          .map((name, index) => `${timeLabel(cell.eventStarts[index])} ${name}`)
-          .join(", ")}`
-      : "";
-    return `${date}, ${row.label.toLowerCase()} · ${bookings} · ${hours} (${share}%)${mine}${reserved}${events}`;
+  function dayGridSummary(model, now) {
+    const node = document.createElement("p");
+    node.className = "onejob-daygrid-summary";
+    const gap = nextDayGridFreeGap(model, now);
+    node.textContent = gap
+      ? `Next free: ${dayGridFreeLabel(gap, now)}`
+      : "No free time in these four weeks.";
+    return node;
+  }
+
+  function nextDayGridFreeGap(model, now) {
+    const stamp = now.getTime();
+    const minimum = 30 * 60 * 1000;
+    for (const gap of model.free || []) {
+      const from = Math.max(gap.start, stamp);
+      if (gap.end - from < minimum) continue;
+      return {
+        start: from,
+        end: gap.end,
+        ongoing: gap.start <= stamp && stamp < gap.end,
+      };
+    }
+    return null;
+  }
+
+  function dayGridFreeLabel(gap, now) {
+    const start = new Date(gap.start);
+    const end = new Date(gap.end);
+    const startDay = relativeDayLabel(start, now);
+    const endDay = relativeDayLabel(end, now);
+    const startTime = timeLabel(gap.start);
+    const endTime = timeLabel(gap.end);
+    const sameDay = S.dayKey(start) === S.dayKey(end);
+
+    if (gap.ongoing) {
+      return sameDay ? `now–${endTime}` : `now – ${endDay} ${endTime}`;
+    }
+    if (sameDay) return `${startDay} ${startTime}–${endTime}`;
+    return `${startDay} ${startTime} – ${endDay} ${endTime}`;
+  }
+
+  function relativeDayLabel(date, now) {
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    if (S.dayKey(date) === S.dayKey(now)) return "today";
+    if (S.dayKey(date) === S.dayKey(tomorrow)) return "tomorrow";
+    return dayLabel(date);
+  }
+
+  function dayGridDayLabel(day) {
+    const details = [];
+    if (day.blocks.length) {
+      details.push(`bookings ${day.blocks.map((block) => dayGridSpanLabel(block.start, block.end)).join(", ")}`);
+    }
+    if (day.events.length) details.push(`Luma ${day.events.map((event) => W.eventTooltip(event)).join(", ")}`);
+    if (!details.length) return `${dayLabel(day.date)}: free all day. Open this week.`;
+    return `${dayLabel(day.date)}: ${details.join("; ")}. Open this week.`;
+  }
+
+  function dayGridSpanLabel(start, end) {
+    const from = new Date(start);
+    const to = new Date(end);
+    if (S.dayKey(from) === S.dayKey(to)) return `${timeLabel(start)}–${timeLabel(end)}`;
+    return `${dayLabel(from)} ${timeLabel(start)} – ${dayLabel(to)} ${timeLabel(end)}`;
+  }
+
+  function dayGridElapsedNode(day, now, model) {
+    const node = document.createElement("span");
+    node.className = "onejob-daygrid-elapsed";
+    const start = dayGridAxisStamp(day.date, model.hourFrom);
+    const end = dayGridAxisStamp(day.date, model.hourTo);
+    node.dataset.start = String(start);
+    node.dataset.end = String(end);
+    node.style.height = `${dayGridElapsedHeight(start, end, now)}%`;
+    return node;
+  }
+
+  function dayGridAxisStamp(date, hour) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour).getTime();
+  }
+
+  function dayGridElapsedHeight(start, end, now) {
+    const stamp = now instanceof Date ? now.getTime() : Number(now);
+    if (!Number.isFinite(stamp) || end <= start) return 0;
+    return Math.max(0, Math.min(100, ((stamp - start) / (end - start)) * 100));
+  }
+
+  function dayGridBlockNode(block, pin) {
+    const node = document.createElement("span");
+    node.className = [
+      "onejob-daygrid-block",
+      block.reserved ? "is-reserved" : "is-booking",
+      block.mine ? "is-mine" : "",
+      block.linked ? "is-linked" : "",
+    ].filter(Boolean).join(" ");
+    node.style.top = `${block.top}%`;
+    node.style.height = `${block.height}%`;
+    const units = Math.max(1, Math.floor(Number(block.unitCount ?? block.count) || 1));
+    node.style.left = `${(block.lane / block.lanes) * 100}%`;
+    node.style.width = `${(units / block.lanes) * 100}%`;
+    node.title = W.blockTooltip(block, pin?.name);
+    return node;
+  }
+
+  function dayGridEventNode(event) {
+    const node = document.createElement("span");
+    node.className = "onejob-daygrid-event";
+    node.style.top = `${event.top}%`;
+    node.style.height = `${event.height}%`;
+    node.title = W.eventTooltip(event);
+    return node;
   }
 
   function timeLabel(stamp) {
@@ -3007,40 +3158,19 @@
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const cell = target.closest(".onejob-daygrid-cell");
-    if (!cell) return;
+    const day = target.closest(".onejob-daygrid-day");
+    if (!day) return;
 
     const pin = dayGridPin();
     if (pin) rememberPinnedResource(pin);
 
     event.preventDefault();
     try {
-      history.pushState(history.state, "", cell.href);
+      history.pushState(history.state, "", day.href);
       // React Router only reacts to history events; pushState alone is invisible.
       window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
     } catch {
-      location.assign(cell.href);
-    }
-  }
-
-  function onDayGridPointerOver(event) {
-    const grid = event.currentTarget;
-    const target = event.target;
-    const cell = target instanceof Element ? target.closest(".onejob-daygrid-cell") : null;
-    if (!cell || !grid.contains(cell)) return;
-    setDayGridHover(grid, cell.dataset.day || "");
-  }
-
-  /** Light up the four squares of the hovered day so a column reads as a day. */
-  function setDayGridHover(grid, day) {
-    if (grid.dataset.hover === day) return;
-    grid.dataset.hover = day;
-    for (const cell of grid.querySelectorAll(".onejob-daygrid-cell.is-hover")) {
-      cell.classList.remove("is-hover");
-    }
-    if (!day) return;
-    for (const cell of grid.querySelectorAll(`.onejob-daygrid-cell[data-day="${day}"]`)) {
-      cell.classList.add("is-hover");
+      location.assign(day.href);
     }
   }
 
@@ -3168,7 +3298,7 @@
     state.signature = "";
     scheduleEnsure();
 
-    // Pinning during the tour's pin step is the success case; the heatmap step
+    // Pinning during the tour's pin step is the success case; the availability step
     // then follows this machine to its calendar.
     if (!exists && state.tour?.id === "pin") {
       state.tourPinId = id;
@@ -3270,7 +3400,7 @@
     // v2 caches only had groups; keep using them while the resource list is
     // fetched so the menu does not go blank after an upgrade.
     const cached =
-      stored && (stored.version === cfg.cache.groupsVersion || stored.version === 2) ? stored : null;
+      stored && [cfg.cache.groupsVersion, 2, 3].includes(stored.version) ? stored : null;
     if (cached) {
       state.groups = cached;
       state.groupsVersion += 1;

@@ -95,27 +95,22 @@
     },
 
     /**
-     * The 4 × 28 heatmap above a single-resource calendar: 28 Monday-aligned
-     * days as columns and four equal six-hour blocks as rows. `buckets` are
-     * top to bottom; `to` may be 24 (midnight). Each cell is coloured by the
-     * booked share of its own block.
+     * The availability grid above a single-resource calendar: the next 28
+     * days as columns and a continuous 06:00–24:00 axis. Bookings and
+     * reservations are drawn at their exact times, leaving free time empty
+     * instead of asking the member to decode a heatmap share.
      */
     dayGrid: {
-      /** Default for the popup's "Bookings heatmap" toggle. */
+      /** Default for the popup's "Resource availability" toggle. */
       enabled: true,
-      /** Default for the popup's "Luma events in heatmap" toggle. */
+      /** Default for the popup's "Luma events in availability grid" toggle. */
       events: true,
-      /** Columns: the current week plus one back and three ahead. */
-      daysBack: 7,
-      daysAhead: 21,
-      buckets: [
-        { id: "morning", label: "Morning", from: 6, to: 12 },
-        { id: "afternoon", label: "Afternoon", from: 12, to: 18 },
-        { id: "evening", label: "Evening", from: 18, to: 24 },
-        { id: "night", label: "Night", from: 0, to: 6 },
-      ],
-      /** Booked share of a block: quiet, moderate, busy. */
-      bands: [0.1, 0.3, 0.6],
+      /** Columns: today plus the next 27 days. */
+      daysBack: 0,
+      daysAhead: 28,
+      /** Visible vertical axis: 06:00 at the top through midnight at the bottom. */
+      hourFrom: 6,
+      hourTo: 24,
     },
 
     /**
@@ -159,8 +154,8 @@
        */
       settings: [
         { key: "calendarDefault", label: "Calendar as default view" },
-        { key: "dayGrid", label: "Bookings heatmap" },
-        { key: "dayGridEvents", label: "Luma events in heatmap" },
+        { key: "dayGrid", label: "Resource availability" },
+        { key: "dayGridEvents", label: "Luma events in availability grid" },
         { key: "machineColors", label: "Machine colours in Caro Week View" },
         { key: "lumaEvents", label: "Luma events in overview" },
         { key: "navMenu", label: "Resources in the main menu" },
@@ -214,7 +209,7 @@
       /** Resource groups change rarely; six hours keeps the menu instant. */
       groupsTtlMs: 6 * 60 * 60 * 1000,
       /** Bump to invalidate cached payloads after changing their shape. */
-      groupsVersion: 3,
+      groupsVersion: 4,
       /** Shape of the statistics cache; bump when its records change. */
       statsVersion: 1,
     },

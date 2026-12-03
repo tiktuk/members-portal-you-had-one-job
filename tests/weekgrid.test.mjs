@@ -303,10 +303,17 @@ test("visible capacity lanes are compact per day and preserve over-capacity book
   });
   const columns = model.days.map((day) => day.columns[0]);
 
-  assert.deepEqual(plain(columns.map((column) => column.visibleLanes)), [1, 1, 3, 4, 2, 4, 5]);
+  assert.deepEqual(plain(columns.map((column) => column.visibleLanes)), [1, 1, 3, 4, 4, 4, 5]);
   assert.equal(columns[2].blocks.every((block) => block.lanes === 3), true);
   assert.equal(columns[3].blocks.every((block) => block.lanes === 4), true);
   assert.equal(columns[4].blocks[0].reserved, true);
+  assert.equal(columns[4].blocks[0].count, 1);
+  assert.equal(columns[4].blocks[0].unitCount, 4);
+  assert.equal(columns[4].blocks[0].lane, 0);
+  assert.equal(columns[4].blocks[0].lanes, 4);
+  const duringWorkshop = W.slotAt(columns[4], at(9, 10, 15), { now: NOW });
+  assert.equal(duringWorkshop.availableUnits, 0);
+  assert.equal(duringWorkshop.occupied, columns[4].blocks[0]);
 
   const partlyAvailable = W.slotAt(columns[2], at(7, 10, 15), { now: NOW });
   assert.equal(partlyAvailable.capacity, 4);
@@ -431,6 +438,22 @@ test("identical bookings of one member in one slot are drawn once with a count",
     ["3", 1],
   ]);
   assert.equal(laser.blocks.length, 1);
+});
+
+test("shared tooltip text names the resource, time, person and Luma event", () => {
+  const block = {
+    rawStart: at(7, 13),
+    rawEnd: at(7, 15),
+    name: "Ada Lovelace",
+    mine: true,
+    count: 2,
+    linked: true,
+  };
+  assert.equal(
+    W.blockTooltip(block, "Large CNC"),
+    "Large CNC · 13:00–15:00 · Ada Lovelace · your booking · 2 bookings in this slot · linked: booked on a connected machine, which blocks this one too",
+  );
+  assert.equal(W.eventTooltip({ start: at(7, 18, 30), name: "Open evening" }), "18:30 Open evening");
 });
 
 test("weekTitle names the first and last day", () => {

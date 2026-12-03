@@ -9,8 +9,32 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+### Added
+
+- The single-resource calendar header notes when a resource has several
+  bookable units (for example, `3 bookable units`).
+
+### Changed
+
+- The pinned-resource bookings heatmap is now an availability grid: bookings
+  and workshop reservations are drawn as continuous blocks at their exact
+  start and end times over the next 28 days, blank space reads as
+  free time, overlapping blocks sit side by side, and a summary line names the
+  next free slot of at least half an hour (including one open now). The
+  elapsed part of today is muted with a line at the current time. On a
+  multi-unit resource, overlapping bookings take capacity lanes and a time is
+  treated as unavailable only once every unit is booked. The visible axis is
+  06:00–24:00, tooltips use Caro Week View's wording, including the
+  booker and Luma event names, and the calendar week in view is tinted across
+  the grid. The grid window no
+  longer includes last week. The popup and keyboard guide call the feature
+  *Resource availability* / *Luma events in availability grid*.
+
 ### Fixed
 
+- A workshop or resource event now consumes every unit of a multi-unit
+  resource, so its hatched block fills the capacity lanes in Caro Week View
+  and the availability grid instead of looking like one booking.
 - Workshop blocks actually reach the `event: true` merge everywhere: the
   bookings feed only carries those records when asked with
   `includeEventBlocks=true`, so a reservation the events endpoint does not echo

@@ -36,7 +36,7 @@ test("the two event rows are named by the view they affect", () => {
   assert.match(html, /id="luma-events"/);
   assert.match(html, /Luma events in overview/);
   assert.match(html, /id="day-grid-events"/);
-  assert.match(html, /Luma events in heatmap/);
+  assert.match(html, /Luma events in availability grid/);
 });
 
 test("week-view machine colours are a default-on popup setting", () => {

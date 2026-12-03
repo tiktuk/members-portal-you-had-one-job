@@ -27,8 +27,8 @@ It does eight things:
    the chip unpins it. While one resource is shown alone, the strip ends with
    *Show all CNC Machining*, which keeps the category in view instead of jumping
    to the first resource of the whole type. The first time you open the portal, a
-   short tour pins one machine, shows its 4 × 28 heatmap, Caro Week View, overview
-   booking tools, settings, the live quick picker and keyboard help; *Replay* in
+   short tour pins one machine, shows its availability grid, Caro Week View,
+   overview booking tools, settings, the live quick picker and keyboard help; *Replay* in
    the popup brings it back.
 3. **Pinned resources overview.** An overview shows every pinned resource as a
    card with its bookings and workshop reservations for the next 14 days,
@@ -63,19 +63,27 @@ It does eight things:
 5. **Calendar by default.** Bookings links open the calendar view instead of the
    list view. Picking *List* in the portal's own *View* dropdown still works and
    is remembered for the tab. The calendar header names the resource or
-   category currently in view.
-6. **Bookings heatmap.** A single-resource calendar has a 4 × 28 heatmap under
-   the pins: 28 days from last week to the week in two weeks, with morning,
-   afternoon, evening and night rows. Each column is labelled with its weekday
-   and the day-of-month numbers run under the grid. Each square is coloured by
-   how much of that six-hour block is booked, so a busy week is visible before
-   scrolling the calendar. Click a square to open that day's week; a dot marks a
-   Luma event in that block (when *Luma events in heatmap* is on) and its
-   tooltip gives the start time and name; a green bar marks your own bookings,
-   and workshop reservations count as occupied with an orange bar. Bookings
-   linked to the resource from another resource's booking count too and say
-   "(linked)" in the tooltip. The popup's *Bookings heatmap* toggle hides the
-   heatmap and *Luma events in heatmap* hides the dots.
+   category currently in view; a multi-unit resource also notes its bookable
+   units there.
+6. **Resource availability.** A single-resource calendar has a 28-day
+   availability grid under the pins: the next 28 days, with each day a
+   continuous 06:00–24:00 column. Bookings and workshop reservations are
+   drawn as blocks at their exact start and end times, so blank space is free
+   time without decoding a colour scale. The line above the grid names the
+   next free slot of at least half an hour, including when it is already open.
+   The elapsed part of today is muted, with a line at the current time. Click a
+   day column to open that day's week; the week in view stays tinted in the
+   grid. Overlapping blocks sit side by
+   side; on a multi-unit resource they take capacity lanes, and a time counts
+   as unavailable only when every unit is booked. A workshop reservation uses
+   every unit and therefore fills the column. Green is one of your own
+   bookings, orange hatching is a workshop reservation, and a thin black strip
+   marks a Luma event (when *Luma events in availability grid* is on) without
+   making the machine busy. Bookings linked to the resource from another
+   resource's booking count too. Tooltips use Caro Week View's wording,
+   including the booker and any Luma event names. The popup's
+   *Resource availability* toggle hides the grid and *Luma events in
+   availability grid* hides the strips.
 7. **No location prompt.** The portal asks for the browser location on every
    page load. Safari only remembers a denial for a day, so the dialog returns
    each visit; the extension hides `navigator.geolocation` from the page, which
@@ -127,10 +135,10 @@ unpin a resource from the picker without closing it:
 
 ![The quick-open picker](docs/screenshots/quick-picker.png)
 
-**The 4 × 28 heatmap** — on a pinned machine's calendar, four times of day over
-the last week and the next three, with your own bookings marked in green:
+**The availability grid** — on a pinned machine's calendar, exact booking
+blocks over the next 28 days, with the next free slot named above:
 
-![The heatmap under the pins on a single-resource calendar](docs/screenshots/calendar-heatmap.png)
+![The availability grid under the pins on a single-resource calendar](docs/screenshots/calendar-availability.png)
 
 **Caro Week View** — compare the resources in a category by day, with shared
 capacity lanes and bookings on one hour axis:
@@ -251,11 +259,10 @@ the *Block location prompt* and *Luma events in overview* toggles.
 | `stats.defaultPeriod` | Period the screen opens with (`12m`); the buttons offer `4w`, `3m` and `12m`. |
 | `stats.bands` | Booked-hours-per-day thresholds for the resource colour scale (`[0.5, 1.5, 3]`). |
 | `stats.cacheTtlMs` / `stats.pastCacheTtlMs` | How long cached statistics stay fresh: 15 minutes for the current month, 24 hours for past months. |
-| `dayGrid.enabled` | Default for the popup's *Bookings heatmap* toggle (`true`). |
-| `dayGrid.events` | Default for the popup's *Luma events in heatmap* toggle (`true`). |
-| `dayGrid.daysBack` / `dayGrid.daysAhead` | Window of the heatmap on a single-resource calendar: 7 days before the current week and 21 after its Monday, so 28 columns. |
-| `dayGrid.buckets` | The heatmap's rows: morning 06–12, afternoon 12–18, evening 18–24, night 00–06 by default, top to bottom. |
-| `dayGrid.bands` | Booked share of a block thresholds for the heatmap colours (`[0.1, 0.3, 0.6]`). |
+| `dayGrid.enabled` | Default for the popup's *Resource availability* toggle (`true`). |
+| `dayGrid.events` | Default for the popup's *Luma events in availability grid* toggle (`true`). |
+| `dayGrid.daysBack` / `dayGrid.daysAhead` | Window of the availability grid on a single-resource calendar: 0 days before today and 28 after it, so today plus the next 27 days. |
+| `dayGrid.hourFrom` / `dayGrid.hourTo` | Visible vertical axis of the availability grid (`6`–`24`). |
 | `luma.source` | Public Luma user (`usr-…`) or calendar (`cal-…`) API ID, or a luma.com URL containing one (MotionLab.Berlin's user by default). Mirrors the Django app's `Space.luma_source`. |
 | `luma.enabled` | Default for the popup's *Luma events in overview* switch (`true`). |
 | `cache.groupsTtlMs` | How long resource groups are cached (6 h). |
@@ -455,7 +462,7 @@ open http://localhost:8765/tests/fixture.html
 ```
 
 Add `?tour=1` to watch the first-run tour; without it the fixture counts the
-tour as already seen. The dev server cannot answer the portal route the heatmap
+tour as already seen. The dev server cannot answer the portal route the availability
 step navigates to, so open `?onejob-resource=<id>` to see the step after that
 navigation: the tour resumes on the grid instead of offering the calendar.
 

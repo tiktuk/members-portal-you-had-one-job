@@ -143,7 +143,7 @@ const PAYLOAD = {
   Resources: [
     { Id: 1415309496, Name: "OLSK Large CNC ", SystemResourceType: 10, GroupName: "Machines: CNC Machining" },
     { Id: 1415309596, Name: "CNC Routermax 1325 Deluxe", SystemResourceType: 10, GroupName: "Machines: CNC Machining" },
-    { Id: 1415309571, Name: "Prusa - MK4", SystemResourceType: 10, GroupName: "Machines: 3D printing" },
+    { Id: 1415309571, Name: "Prusa - MK4", SystemResourceType: 10, GroupName: "Machines: 3D printing", Allocation: 3 },
     { Id: 1415309502, Name: "Outdoor Lab", SystemResourceType: 5, GroupName: "Labs: Outdoor Lab " },
     { Id: 1415299774, Name: "Meeting Room: BUS", SystemResourceType: 1, GroupName: "Meeting Rooms" },
     { Id: 1415299775, Name: "No group", SystemResourceType: 1, GroupName: "" },
@@ -173,6 +173,8 @@ test("resourceListFromPayload exposes individual resources", () => {
   assert.equal(resources[3].group, "Labs: Outdoor Lab ");
   assert.equal(resources[0].type, "machines");
   assert.equal(resources[4].type, "meeting-rooms");
+  assert.equal(resources[0].allocation, 1);
+  assert.equal(resources[2].allocation, 3);
 });
 
 test("linkedResourceIds follows links in both directions", () => {

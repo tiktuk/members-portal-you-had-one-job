@@ -3,7 +3,7 @@
  * element through the portal's own UI, and through our own overlays.
  *
  * Deliberately not a modal with a dark backdrop. The targets (the Resources nav
- * item, a pin button inside the open menu, the calendar heatmap, cards inside
+ * item, a pin button inside the open menu, the calendar availability grid, cards inside
  * the overview's shadow root) live inside the portal's navbar, our dropdown and
  * our overlays; darkening the page would need z-index surgery on React-rendered
  * ancestors and break the first time the portal restyles them. Instead the

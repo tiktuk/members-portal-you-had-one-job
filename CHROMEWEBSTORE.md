@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Members portal, you had one job
 
-> Last Updated: 2026-11-26
+> Last Updated: 2026-12-03
 
 Everything below is meant to be copy-pasted into the Chrome Developer Dashboard.
 Source of truth for the store presence: update it whenever the manifest, the
@@ -35,7 +35,7 @@ FEATURES
 
 • Pin a resource — expand a group, press the pin next to a resource you book often, and it moves to a strip at the top of every portal page, visible without opening the menu. Clicking a pin opens the calendar with only that resource, so there is no horizontal scrolling through every machine of the type; while that view is open the strip also offers "Show all" for the resource's group.
 
-• First-run tour — the first time you open the portal, a short tour pins a machine, shows its 4 × 28 heatmap, compares a category in Caro Week View, demonstrates booking and cancellation in the overview, previews the toolbar settings, offers a button to try the live quick picker, and introduces keyboard help. Replay it from the toolbar popup.
+• First-run tour — the first time you open the portal, a short tour pins a machine, shows its availability grid, compares a category in Caro Week View, demonstrates booking and cancellation in the overview, previews the toolbar settings, offers a button to try the live quick picker, and introduces keyboard help. Replay it from the toolbar popup.
 
 • Pinned resources overview — one card per pinned resource with its bookings and workshop reservations for the next 14 days, grouped by day. Open it from "Booking Overview" in the portal's main navigation, press Alt+O or O, or use the corner shortcut help. Each card links to that resource's calendar, and its × button unpins it.
 
@@ -53,9 +53,9 @@ FEATURES
 
 • Single-key navigation — use O/S/C to open the Booking Overview, Statistics or Caro Week View, and P for a quick-open palette that fuzzy-searches resources, categories and pages — the booking overview, Caro Week View, shortcut help and the portal's My bookings — and opens the pick (pinned resources first). Pin or unpin the selected resource from the picker footer without closing it. In calendars, `,` and `.` move backward/forward; in Caro Week View, D/W select Day/Week, T returns to today and B arms a keyboard slot cursor (arrows aim, +/− resize, Enter books, Esc drops it); Statistics pills have one-key hints. Press H or the help button beside Statistics/Refresh to see the shortcuts available on the current screen. Single-key shortcuts can be disabled in the toolbar popup; Alt+O and Alt+S remain available.
 
-• Bookings heatmap — a single-resource calendar shows a 4 × 28 heatmap under the pins: 28 days from last week to the week in two weeks, with morning, afternoon, evening and night rows. Each square is coloured by how much of that six-hour block is booked, so a busy day stands out before you scroll the calendar; a dot marks the space's Luma events in that block and a green bar marks your own bookings; workshop reservations and bookings linked from another resource count as occupied. Click a square to open that day's week; the toolbar popup's "Bookings heatmap" toggle hides it and "Luma events in heatmap" hides the dots.
+• Resource availability — a single-resource calendar shows a 28-day availability grid under the pins: the next 28 days, each day a continuous 06:00–24:00 column. Bookings and workshop reservations appear as blocks at their exact start and end times, so blank space is free time without decoding a colour scale, and a line above the grid names the next free slot of at least half an hour. The elapsed part of today is muted, with a line at the current time. Green is your own booking, orange hatching a workshop reservation, and a thin black strip marks one of the space's Luma events without making the machine busy. On a multi-unit resource bookings take capacity lanes and a time is treated as unavailable only once every unit is booked, while a workshop reservation uses every unit and fills the column; bookings linked from another resource count as occupied. Tooltips use Caro Week View's wording, including the booker and Luma event names. Click a day column to open that week's calendar, with the week in view tinted in the grid; the toolbar popup's "Resource availability" toggle hides the grid and "Luma events in availability grid" hides the strips.
 
-• Calendar by default — booking links open the calendar view instead of the list. Picking "List" in the portal's own View dropdown still works and is remembered for the tab.
+• Calendar by default — booking links open the calendar view instead of the list. Picking "List" in the portal's own View dropdown still works and is remembered for the tab. The calendar header names the resource or category in view and notes when a resource has several bookable units.
 
 • No location prompt — the portal asks for your browser location on every page load. The extension stops that prompt. It never reads or stores your location, and the toolbar popup has a toggle to bring the prompt back.
 
@@ -66,7 +66,7 @@ HOW TO USE
 1. Install the extension and open your members portal, signed in as usual. The first visit shows a short feature tour; replay it from the toolbar popup.
 2. Click "Resources" in the portal navigation. Every resource type and group is listed there; click a group to open its machines.
 3. Press the pin icon next to a resource you book often. It appears in the strip at the top of the page.
-4. Open that pin. The heatmap under the strip shows the resource's booked share of each six-hour block for the last week and the next three; click a square to jump to that week.
+4. Open that pin. The availability grid under the strip shows exact busy blocks and free time for the next 28 days; click a day column to jump to that week.
 5. Press Alt+O or O, or choose "Booking Overview", to see all pinned resources and your own bookings. Hover a booking there to book the slot just before or after it, and use the × on your own rows to cancel one.
 6. Open the bottom of the Resources menu and choose "Resource statistics" (or press Alt+S or S) to see the year heatmap and every resource colour-coded by booked hours per day.
 7. The toolbar icon opens the overview as a full page, lists your pins, and holds the nine toggles.
@@ -113,7 +113,7 @@ English
 |-------|-----------|--------|----------|
 | Store Icon [REQUIRED] | 128×128 PNG | ✅ Ready | `src/icons/icon-128.png` (picked up from the manifest) |
 | Screenshot 1 [REQUIRED] | 1280×800 | ✅ Ready | `docs/screenshots/quick-picker.png` |
-| Screenshot 2 [RECOMMENDED] | 1280×800 | ✅ Ready | `docs/screenshots/calendar-heatmap.png` |
+| Screenshot 2 [RECOMMENDED] | 1280×800 | ✅ Ready | `docs/screenshots/calendar-availability.png` |
 | Screenshot 3 [RECOMMENDED] | 1280×800 | ✅ Ready | `docs/screenshots/overview.png` |
 | Screenshot 4 [RECOMMENDED] | 1280×800 | ✅ Ready | `docs/screenshots/caro-week-view.png` |
 | Screenshot 5 [RECOMMENDED] | 1280×800 | ✅ Ready | `docs/screenshots/statistics.png` |
@@ -137,7 +137,7 @@ open. Order the store images:
 
 1. `quick-picker.png` — the live picker with pinned resources, categories and
    portal pages visible.
-2. `calendar-heatmap.png` — the 4 × 28 heatmap under the pins on a pinned
+2. `calendar-availability.png` — the availability grid under the pins on a pinned
    machine's calendar.
 3. `overview.png` — the pinned overview with My bookings and resource cards,
    with the **+** and **×** of a hovered row.
@@ -188,7 +188,7 @@ to the member's own portal and the space's public event calendar.
 | Location | No | No | The extension never reads the location. It suppresses the portal's own location prompt; the toggle in the popup restores it. | No |
 | Web history | No | No | No history API is used. The extension runs on one portal and reads nothing else. | No |
 | User activity | Yes | To the member's own portal only | The member's own bookings are read to fill the My bookings card, and booking times for published resources are read to build the statistics screen. Those times are cached locally (resource id, start and end; no member names). A booking is created only when the member confirms one in the overview. Not transmitted anywhere else. | No |
-| Website content | Yes | No | The portal's own navigation labels and URL are read to build the Resources menu and keep the calendar view. Stays on the device. | No |
+| Website content | Yes | No | The portal's own navigation labels and URL are read to build the Resources menu and keep the calendar view. Public resource metadata (type, group, name and bookable capacity) is cached on the device so the menu and availability grid open instantly. | No |
 
 ### Data Use Certification
 
@@ -288,8 +288,8 @@ listed below.
    of the page, below the navigation.
 3. Click the pinned resource in that strip: the calendar shows only that
    resource, and the strip ends with "Show all" for its group. Under the strip
-   a 4 × 28 heatmap shows the last week and the next three, with morning,
-   afternoon, evening and night rows; click a square to jump to that week.
+   an availability grid shows exact busy blocks and free time for the next
+   28 days; click a day column to jump to that week.
 4. Open Caro Week View from the strip or a group's Resources menu. It compares
    the category's machines by day; switch between Day and Week, click free time
    to book, or click one of your own bookings to cancel. Press B to aim a
@@ -312,10 +312,10 @@ listed below.
    period; a resource tile opens that resource's calendar. Expand a group and
    choose "Statistics" under "Show all" to see the same screen scoped to that group.
 8. Press P for quick open or H for keyboard help and the feature guide. The
-   toolbar popup has nine toggles: calendar as default view, the bookings
-  heatmap, Caro Week View, Luma events in heatmap, Luma events in overview, the
-  machine colours in Caro Week View, the Resources menu, single-key shortcuts
-  and the location prompt block.
+   toolbar popup has nine toggles: calendar as default view, bookings
+   availability, Caro Week View, Luma events in the availability grid, Luma
+   events in overview, the machine colours in Caro Week View, the Resources
+   menu, single-key shortcuts and the location prompt block.
 
 The extension runs on this portal only: the manifest names it in
 content_scripts.matches and asks for host access to just that site and to the
