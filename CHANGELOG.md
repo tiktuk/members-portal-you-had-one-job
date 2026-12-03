@@ -17,6 +17,11 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ### Changed
 
+- The portal navigation's **Resources** menu is now **One Job**, a feature menu
+  with Booking Overview, Quick Pick Resource, Caro Week View, Resource
+  statistics, keyboard help and a Feature tour replay up front; the resource
+  type and group browser is its nested **Resources** section. Menu rows show
+  single-key shortcut hints and support arrow-key navigation.
 - The pinned-resource bookings heatmap is now an availability grid: bookings
   and workshop reservations are drawn as continuous blocks at their exact
   start and end times over the next 28 days, blank space reads as

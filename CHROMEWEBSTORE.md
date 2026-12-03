@@ -31,13 +31,13 @@ Adds resource filters and pinned single-resource calendars to the MotionLab.Berl
 
 FEATURES
 
-• Resources menu — a "Resources" item next to Bookings lists every bookable resource type and its groups, so you jump straight to "Machines › CNC Machining" instead of Bookings → Machines → Filters → Group → Close. Clicking a group opens its machines, and the "Show all" row at the end of that list opens the whole group's calendar. On narrow windows, where the portal replaces its top navigation with a bottom bar, the same list opens as a sheet.
+• One Job menu — a "One Job" item next to Bookings collects the extension's features: Booking Overview, Quick Pick Resource, Caro Week View, Resource statistics, keyboard help and the feature tour. Its nested Resources section lists every bookable resource type and group, so you jump straight to "Machines › CNC Machining" instead of Bookings → Machines → Filters → Group → Close. Clicking a group opens its machines, and the "Show all" row at the end of that list opens the whole group's calendar. On narrow windows, where the portal replaces its top navigation with a bottom bar, the same menu opens as a sheet.
 
 • Pin a resource — expand a group, press the pin next to a resource you book often, and it moves to a strip at the top of every portal page, visible without opening the menu. Clicking a pin opens the calendar with only that resource, so there is no horizontal scrolling through every machine of the type; while that view is open the strip also offers "Show all" for the resource's group.
 
-• First-run tour — the first time you open the portal, a short tour pins a machine, shows its availability grid, compares a category in Caro Week View, demonstrates booking and cancellation in the overview, previews the toolbar settings, offers a button to try the live quick picker, and introduces keyboard help. Replay it from the toolbar popup.
+• First-run tour — the first time you open the portal, a short tour pins a machine, shows its availability grid, compares a category in Caro Week View, demonstrates booking and cancellation in the overview, previews the toolbar settings, offers a button to try the live quick picker, and introduces keyboard help. Replay it from the One Job menu or the toolbar popup.
 
-• Pinned resources overview — one card per pinned resource with its bookings and workshop reservations for the next 14 days, grouped by day. Open it from "Booking Overview" in the portal's main navigation, press Alt+O or O, or use the corner shortcut help. Each card links to that resource's calendar, and its × button unpins it.
+• Pinned resources overview — one card per pinned resource with its bookings and workshop reservations for the next 14 days, grouped by day. Open it from "Booking Overview" in the One Job menu, press O, or use the corner shortcut help. Each card links to that resource's calendar, and its × button unpins it.
 
 • Show all machines — from a pinned machine's calendar, Show all returns to the original category calendar. A heading above the pins strip names the machines or category currently shown, with a single resource's image at the right.
 
@@ -47,9 +47,9 @@ FEATURES
 
 • My bookings — a card that collects your own bookings across every resource, each linking to its page in the portal.
 
-• Resource statistics — open it from the bottom of the Resources menu, or press Alt+S or S. It shows a daily heatmap for the last 12 months, every published resource colour-coded by booked hours per day, weekday and time-of-day charts, a booking-length distribution and summary tiles. Switch the period between 4 weeks, 3 months and 12 months; click a resource tile to open its single-resource calendar. Each group's expanded list also has a Statistics row under Show all, which opens the same screen scoped to that group.
+• Resource statistics — open it from the One Job menu, or press S. It shows a daily heatmap for the last 12 months, every published resource colour-coded by booked hours per day, weekday and time-of-day charts, a booking-length distribution and summary tiles. Switch the period between 4 weeks, 3 months and 12 months; click a resource tile to open its single-resource calendar. Each group's expanded list also has a Statistics row under Show all, which opens the same screen scoped to that group.
 
-• Caro Week View — open it from the "Caro Week View" link at the right end of the strip above a category calendar, press C on any page (on a calendar it scopes to what you see; elsewhere it restores the last scope you looked at), or use the Caro Week View row under each group in the Resources menu. Machines appear side by side by day on a shared hour axis; weekends are lightly shaded, elapsed days are hidden in the current week, and day headers have distinct shades and separators. Use the Week/Day toggle or W/D to switch between the full week and one date; `,` and `.` move by a week or a day, and T or the Today button returns to the current period. Related machines share a hue with a different shade per machine; colours are on by default and can be turned off in the toolbar popup. For resources with multiple units, each day shows its peak concurrent usage plus one spare capacity lane when allocation permits, and expands after a booking when another lane is needed. Lanes represent shared capacity, not numbered physical machines. Your own bookings are highlighted, workshop reservations are hatched and Luma events tint the day. On a pinned machine's calendar the button opens that machine, and a switch in the header changes between it, all your pinned machines, the whole category, any other category you have pins in, and your own bookings; each switch has a one-key hint. Click a free time to book it or one of your own bookings to cancel it — or press B to aim a slot with the arrow keys, +/− to resize it (Shift steps by the hour) and Enter to book it — the cursor never targets a past time, and the aimed machine's name and column light up; booking and cancelling use the same confirmation dialogs as the overview. The toolbar popup's "Caro Week View" toggle hides the button and the menu rows.
+• Caro Week View — open it from the "Caro Week View" link at the right end of the strip above a category calendar, press C on any page (on a calendar it scopes to what you see; elsewhere it restores the last scope you looked at), use the Caro Week View row in the One Job menu, or use the scoped row under each group in its Resources section. Machines appear side by side by day on a shared hour axis; weekends are lightly shaded, elapsed days are hidden in the current week, and day headers have distinct shades and separators. Use the Week/Day toggle or W/D to switch between the full week and one date; `,` and `.` move by a week or a day, and T or the Today button returns to the current period. Related machines share a hue with a different shade per machine; colours are on by default and can be turned off in the toolbar popup. For resources with multiple units, each day shows its peak concurrent usage plus one spare capacity lane when allocation permits, and expands after a booking when another lane is needed. Lanes represent shared capacity, not numbered physical machines. Your own bookings are highlighted, workshop reservations are hatched and Luma events tint the day. On a pinned machine's calendar the button opens that machine, and a switch in the header changes between it, all your pinned machines, the whole category, any other category you have pins in, and your own bookings; each switch has a one-key hint. Click a free time to book it or one of your own bookings to cancel it — or press B to aim a slot with the arrow keys, +/− to resize it (Shift steps by the hour) and Enter to book it — the cursor never targets a past time, and the aimed machine's name and column light up; booking and cancelling use the same confirmation dialogs as the overview. The toolbar popup's "Caro Week View" toggle hides the button and the menu rows.
 
 • Single-key navigation — use O/S/C to open the Booking Overview, Statistics or Caro Week View, and P for a quick-open palette that fuzzy-searches resources, categories and pages — the booking overview, Caro Week View, shortcut help and the portal's My bookings — and opens the pick (pinned resources first). Pin or unpin the selected resource from the picker footer without closing it. In calendars, `,` and `.` move backward/forward; in Caro Week View, D/W select Day/Week, T returns to today and B arms a keyboard slot cursor (arrows aim, +/− resize, Enter books, Esc drops it); Statistics pills have one-key hints. Press H or the help button beside Statistics/Refresh to see the shortcuts available on the current screen. Single-key shortcuts can be disabled in the toolbar popup; Alt+O and Alt+S remain available.
 
@@ -63,12 +63,12 @@ FEATURES
 
 HOW TO USE
 
-1. Install the extension and open your members portal, signed in as usual. The first visit shows a short feature tour; replay it from the toolbar popup.
-2. Click "Resources" in the portal navigation. Every resource type and group is listed there; click a group to open its machines.
+1. Install the extension and open your members portal, signed in as usual. The first visit shows a short feature tour; replay it from the One Job menu or the toolbar popup.
+2. Click "One Job" in the portal navigation and open its Resources section. Every resource type and group is listed there; click a group to open its machines.
 3. Press the pin icon next to a resource you book often. It appears in the strip at the top of the page.
 4. Open that pin. The availability grid under the strip shows exact busy blocks and free time for the next 28 days; click a day column to jump to that week.
-5. Press Alt+O or O, or choose "Booking Overview", to see all pinned resources and your own bookings. Hover a booking there to book the slot just before or after it, and use the × on your own rows to cancel one.
-6. Open the bottom of the Resources menu and choose "Resource statistics" (or press Alt+S or S) to see the year heatmap and every resource colour-coded by booked hours per day.
+5. Press O, or choose "Booking Overview" in the One Job menu, to see all pinned resources and your own bookings. Hover a booking there to book the slot just before or after it, and use the × on your own rows to cancel one.
+6. Choose "Resource statistics" in the One Job menu (or press S) to see the year heatmap and every resource colour-coded by booked hours per day.
 7. The toolbar icon opens the overview as a full page, lists your pins, and holds the nine toggles.
 
 This build is for the MotionLab.Berlin members portal. Nexudus gives every space its own web address, so the extension is installed for one portal at a time and does nothing anywhere else.
@@ -79,7 +79,7 @@ Nothing is sent to us. The extension has no servers, no analytics and no account
 
 PERMISSIONS
 
-• Read and change your data on the MotionLab.Berlin members portal and its booking API — needed to add the Resources menu, open the calendar view by default, show bookings in the overview, and create the booking you confirm there. The extension runs on no other site.
+• Read and change your data on the MotionLab.Berlin members portal and its booking API — needed to add the One Job menu and its resource browser, open the calendar view by default, show bookings in the overview, and create the booking you confirm there. The extension runs on no other site.
 • Read your data on api.luma.com — needed to show the space's upcoming public events. Only public event data is read.
 
 SUPPORT
@@ -122,7 +122,7 @@ English
 
 <!-- Status options: ⬜ Not created | 🟡 Needs update | ✅ Ready -->
 
-`docs/screenshots/popup.png` is 640×2266 and is README-only — the store rejects
+`docs/screenshots/popup.png` is 640×2328 and is README-only — the store rejects
 it. So are `overview-book-gap.png`, `overview-events.png`,
 `statistics-resources.png` and `filters-menu.png`: the store takes at most five
 screenshots.
@@ -156,14 +156,14 @@ rejection reason.
      and it renders plain text: a markdown table pastes as pipes, a fenced block
      as backticks. Paste the block below verbatim. -->
 
-**Permissions justification** — 842 of 1,000 characters
+**Permissions justification** — 939 of 1,000 characters
 
 ```
-storage: keeps pins, the nine popup toggles (including machine colours and the single-key shortcuts preference), a cached resource list, the portal session and cached booking times for the statistics screen on their device. Local only; nothing synced or sent.
-https://motionlabberlin.spaces.nexudus.com/*: reads the resource list, public resource images and booking JSON for the portal the member is signed in to, to build the Resources menu, calendar header, overview cards and resource statistics, and to create or cancel the booking the member confirms in the overview or Caro Week View. JSON and images only, no HTML.
+storage: keeps pins, the nine popup toggles (including machine colours and single-key shortcuts), a cached resource list, the portal session and cached statistics booking times on their device. Local only; nothing synced or sent.
+https://motionlabberlin.spaces.nexudus.com/*: reads the resource list, public resource images and booking JSON for the portal the member is signed in to, to build the One Job resource browser, calendar header, overview cards and statistics, and to create or cancel the booking the member confirms in the overview or Caro Week View. JSON and images only, no HTML.
 https://api.luma.com/*: reads the space's public upcoming events for the overview. No account, no user data, no writes.
 content script on members.motionlab.berlin: the only site the extension runs on.
-web_accessible_resources https://members.motionlab.berlin/*: the page script, overview page and statistics stylesheet must load into that portal page.
+web_accessible_resources https://members.motionlab.berlin/*: the page script, overview page and statistics stylesheet load into that portal page.
 ```
 
 <!-- Keep every permission to its own sentence when editing — the reviewer
@@ -188,7 +188,7 @@ to the member's own portal and the space's public event calendar.
 | Location | No | No | The extension never reads the location. It suppresses the portal's own location prompt; the toggle in the popup restores it. | No |
 | Web history | No | No | No history API is used. The extension runs on one portal and reads nothing else. | No |
 | User activity | Yes | To the member's own portal only | The member's own bookings are read to fill the My bookings card, and booking times for published resources are read to build the statistics screen. Those times are cached locally (resource id, start and end; no member names). A booking is created only when the member confirms one in the overview. Not transmitted anywhere else. | No |
-| Website content | Yes | No | The portal's own navigation labels and URL are read to build the Resources menu and keep the calendar view. Public resource metadata (type, group, name, bookable capacity and image metadata) is cached on the device so the menu, calendar header and availability grid open instantly. | No |
+| Website content | Yes | No | The portal's own navigation labels and URL are read to build the One Job menu's resource browser and keep the calendar view. Public resource metadata (type, group, name, bookable capacity and image metadata) is cached on the device so the menu, calendar header and availability grid open instantly. | No |
 
 ### Data Use Certification
 
@@ -282,20 +282,22 @@ The first visit starts a short feature tour (Skip or Escape closes it; the
 toolbar popup's Replay button starts it again). It points at the same things
 listed below.
 
-1. Click "Resources" in the top navigation (or the Resources button in the bottom
-   bar on a narrow window). The menu lists every resource type and group.
+1. Click "One Job" in the top navigation (or the One Job button in the bottom
+   bar on a narrow window) and open Resources. The submenu lists every resource
+   type and group.
 2. Press the pin icon next to any resource. It appears in the strip at the top
    of the page, below the navigation.
 3. Click the pinned resource in that strip: the calendar shows only that
    resource, and the strip ends with "Show all" for its group. Under the strip
    an availability grid shows exact busy blocks and free time for the next
    28 days; click a day column to jump to that week.
-4. Open Caro Week View from the strip or a group's Resources menu. It compares
+4. Open Caro Week View from the strip, the One Job menu, or a group's Resources
+   submenu. It compares
    the category's machines by day; switch between Day and Week, click free time
    to book, or click one of your own bookings to cancel. Press B to aim a
    keyboard booking slot. Confirming a booking or cancellation changes the
    test account, so do not confirm unless you intend to.
-5. Press Alt+O (Option+O on macOS) to open the pinned resources overview. It
+5. Press O to open the pinned resources overview. It
    shows the My bookings card and one card per pinned resource. The toolbar
    popup's "Overview" link opens the same page in a new tab.
 6. In that overview, hover a booking or a workshop reservation: a small + appears
@@ -305,8 +307,8 @@ listed below.
    Confirming creates a real booking on the portal, so only confirm one if you
    want it in the test account. The × on your own rows cancels a real booking,
    with one of the portal's cancellation reasons.
-7. Open the bottom of the Resources menu and choose "Resource statistics" (or
-   press Alt+S). It loads the last 12 months from the portal's booking feed and
+7. Choose "Resource statistics" in the One Job menu (or press S). It loads
+   the last 12 months from the portal's booking feed and
    shows the heatmap, the charts and every published resource colour-coded by
    booked hours per day. The 4 weeks / 3 months / 12 months buttons change the
    period; a resource tile opens that resource's calendar. Expand a group and
@@ -314,7 +316,7 @@ listed below.
 8. Press P for quick open or H for keyboard help and the feature guide. The
    toolbar popup has nine toggles: calendar as default view, bookings
    availability, Caro Week View, Luma events in the availability grid, Luma
-   events in overview, the machine colours in Caro Week View, the Resources
+   events in overview, the machine colours in Caro Week View, the One Job
    menu, single-key shortcuts and the location prompt block.
 
 The extension runs on this portal only: the manifest names it in

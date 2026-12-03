@@ -461,7 +461,7 @@
         (event) => {
           const target = event.target instanceof Element ? event.target : null;
           if (target?.closest(".onejob-menu-stats-button")) window.__statsMode = true;
-          if (target?.closest("#onejob-overview-nav-item, #onejob-overview-dock-button")) {
+          if (target?.closest(".onejob-menu-action-overview")) {
             window.__statsMode = false;
           }
         },

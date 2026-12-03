@@ -8,16 +8,18 @@ Nexudus space lives on its own domain, so the build is tied to one portal; see
 
 It does eight things:
 
-1. **Resource filters in the main menu.** A new **Resources** item next to
-   *Bookings* lists every bookable resource type and its resource groups
+1. **The One Job menu.** A new **One Job** item next to *Bookings* collects the
+   extension's entry points: Booking Overview, Quick Pick Resource, Caro Week
+   View, Resource statistics, keyboard help and the feature tour. Its nested
+   **Resources** section lists every bookable resource type and group
    (Machines › CNC Machining, Labs › Outdoor Lab, …). Clicking a group opens its
    machines; the *Show all* row at the end of that list opens the whole group's
    calendar, so one click replaces *Bookings → Machines → Filters → Group →
    Close*. Below 1200 px the portal swaps the top navigation for its bottom
-   dock, so the extension adds a **Resources** button there that opens the same
-   list as a bottom sheet.
-2. **Pinnable resources.** Click a group in the **Resources** menu and press the
-   pin icon next to a resource (for example *OLSK Large CNC*). Pins sit in a
+   dock, so the extension adds a **One Job** button there that opens the same
+   menu as a bottom sheet.
+2. **Pinnable resources.** Click a group under **One Job → Resources** and press
+   the pin icon next to a resource (for example *OLSK Large CNC*). Pins sit in a
    strip at the top of every portal page, just below the navigation, so they are
    visible without opening the menu; the menu itself no longer repeats them.
    The **P** quick-open picker also has a Pin/Unpin action for its selected
@@ -28,8 +30,8 @@ It does eight things:
    *Show all CNC Machining*, which keeps the category in view instead of jumping
    to the first resource of the whole type. The first time you open the portal, a
    short tour pins one machine, shows its availability grid, Caro Week View,
-   overview booking tools, settings, the live quick picker and keyboard help; *Replay* in
-   the popup brings it back.
+   overview booking tools, settings, the live quick picker and keyboard help;
+   **Feature tour** in the menu or *Replay* in the popup brings it back.
 3. **Pinned resources overview.** An overview shows every pinned resource as a
    card with its bookings and workshop reservations for the next 14 days,
    grouped by day like the widgets in the Always in Motion dashboard. A
@@ -45,15 +47,14 @@ It does eight things:
    the booking through the portal's own checkout. Your own rows also carry a
    **×** that cancels the booking with one of the portal's cancellation reasons;
    see [Booking from the overview](#booking-from-the-overview).
-   Open it from
-   **Booking Overview** in the portal's main navigation (or the **Overview**
-   button in the bottom bar on a narrow window), which shows it in an overlay
-   inside the portal (Esc, the × button or a click on the backdrop closes it),
-   with **Alt+O** anywhere on the portal page; the toolbar popup opens the same
+   Open it from the **Booking Overview** row in the **One Job** menu, which shows
+   it in an overlay inside the portal (Esc, the × button or a click on the
+   backdrop closes it), or with **O** anywhere on the portal page (**Alt+O**
+   also works); the toolbar popup opens the same
    overview as a standalone page in a new tab. Each card's title links to the
    single-resource calendar, and its × button unpins the resource.
-4. **Resource statistics.** The bottom of the **Resources** menu has a
-   **Resource statistics** row (or press **Alt+S**). It opens a screen with a
+4. **Resource statistics.** The **One Job** menu has a **Resource statistics**
+   row (or press **S**; **Alt+S** also works). It opens a screen with a
    daily heatmap for the last 12 months, every published resource colour-coded
    by booked hours per day, weekday and time-of-day charts, a booking-length
    distribution and summary tiles. Switch the period between 4 weeks, 3 months
@@ -97,24 +98,27 @@ It does eight things:
    the overview header has no events toggle of its own.
 
 The nine toggles live in the toolbar popup; pins are managed from the strip at
-the top of the page, the Resources menu and the **P** quick-open picker. The
-overview page uses the portal session the content script mirrors into extension
-storage, so open the portal once while signed in.
+the top of the page, the One Job menu's Resources section and the **P**
+quick-open picker. The overview page uses the portal session the content
+script mirrors into extension storage, so open the portal once while signed in.
 
 ```
-Bookings ▾   Resources ▾   Booking Overview   Store ▾   Memberships   Community
+Bookings ▾   One Job ▾   Store ▾   Memberships   Community
 ┌──────────────────────────────────────────────────────────────┐
 │ PINNED  [ OLSK Large CNC (pin) ] [ E-Lab (pin) ]             │
 └──────────────────────────────────────────────────────────────┘
               ┌──────────────────────────────────────────────┐
-              │ MACHINES        LABS           MEETING ROOMS │
-              │ All machines    All labs       All meeting…  │
-              │ 3D printing  ›  E-Lab        › Meeting Rooms │
-              │ CNC Machining › Metal Lab    ›               │
-              │ Laser Cutting › Outdoor Lab  ›               │
-              │ …               …                            │
-              │ ──────────────────────────────────────────── │
-              │ Resource statistics                          │
+              │ Booking Overview                           O │
+              │ Quick Pick Resource                        P │
+              │ Caro Week View                             C │
+              │ Resources ⌄                                  │
+              │   MACHINES      LABS          MEETING ROOMS  │
+              │   All machines  All labs      All meeting…   │
+              │   3D printing › E-Lab       › Meeting Rooms ›│
+              │   CNC Machining › Outdoor Lab ›              │
+              │ Resource statistics                        S │
+              │ Keyboard shortcuts                         H │
+              │ Feature tour                                 │
               └──────────────────────────────────────────────┘
 ```
 
@@ -126,9 +130,10 @@ the images can be regenerated without signing in. The popup image uses the
 separate `tests/popup-screenshot.html` harness; add `?picker=1` to show the live
 quick picker in the portal harness.
 
-**The Resources menu** — every resource group, one click from the calendar:
+**The One Job menu** — extension features up front, with every resource group in
+its Resources section:
 
-![The Resources menu in the portal navigation](docs/screenshots/filters-menu.png)
+![The One Job menu in the portal navigation](docs/screenshots/filters-menu.png)
 
 **Quick open** — search pinned resources, categories and portal pages; pin or
 unpin a resource from the picker without closing it:
@@ -240,9 +245,11 @@ the *Block location prompt* and *Luma events in overview* toggles.
 
 | Key | Meaning |
 | --- | --- |
-| `nav.label` | Text of the injected menu item (default `Resources`). |
-| `nav.overviewLabel` | Text of the booking-overview item next to it (default `Booking Overview`). |
-| `nav.overviewShortLabel` | Label of the same item in the bottom dock on narrow windows (default `Overview`). |
+| `nav.label` | Text of the injected feature-menu item (default `One Job`). |
+| `nav.resourcesLabel` | Text of the nested resource browser (default `Resources`). |
+| `nav.overviewLabel` | Text of the booking-overview row in the menu (default `Booking Overview`). |
+| `nav.pickerLabel` | Text of the quick-open row in the menu (default `Quick Pick Resource`). |
+| `nav.helpLabel` / `nav.tourLabel` | Text of the keyboard-help and feature-tour rows. |
 | `nav.stripGroupPrefix` | Show `3D printing` instead of `Machines: 3D printing`. |
 | `nav.hideEmptyTypes` | Hide resource types that have no groups. |
 | `defaultView` | View used by the injected links (`calendar`). |
@@ -254,7 +261,7 @@ the *Block location prompt* and *Luma events in overview* toggles.
 | `overview.booking.intervalMinutes` | Step of the duration field until the resource's own `IntervalLimit` is known (`15`). |
 | `overview.booking.defaultMinutes` | Duration the dialog opens on, capped by the free gap and snapped to the interval (`60`). |
 | `overview.booking.maxDurationMinutes` | Longest slot the dialog offers (`1440`, one day). |
-| `stats.label` | Text of the statistics row at the bottom of the Resources menu (default `Resource statistics`). |
+| `stats.label` | Text of the statistics row in the One Job menu (default `Resource statistics`). |
 | `stats.shortcut` | Key combo that opens the statistics screen from the portal (`alt+s`). |
 | `stats.defaultPeriod` | Period the screen opens with (`12m`); the buttons offer `4w`, `3m` and `12m`. |
 | `stats.bands` | Booked-hours-per-day thresholds for the resource colour scale (`[0.5, 1.5, 3]`). |
@@ -477,14 +484,15 @@ navigation: the tour resumes on the grid instead of offering the calendar.
 - **Still on the list view** — the extension remembers an explicit *List* choice
   for the tab; pick *Calendar* in the portal's *View* dropdown to reset it.
 - **Only one resource is shown** — a pinned resource is active. Use *Show all
-  …* in the pinned strip at the top of the page, or unpin it in the **Resources**
-  menu.
+  …* in the pinned strip at the top of the page, or unpin it under **One Job →
+  Resources**.
 - **The tour does not appear** — it runs once per install; use *Replay* in the
-  popup. It also waits for the Resources menu, so it cannot run while that toggle
-  is off or before the resource groups have loaded.
+  popup or **Feature tour** in the One Job menu. It also waits for that menu, so
+  it cannot run while the menu toggle is off or before the resource groups have
+  loaded.
 - **Statistics is missing from the menu** — it is the **Resource statistics** row
-  at the bottom of the **Resources** menu. If that menu is switched off, press
-  **Alt+S** or turn the menu back on in the popup.
+  in the **One Job** menu. Press **S** to open it directly, or **Alt+S** when
+  single-key shortcuts are off.
 - **Statistics shows no bookings** — the portal's booking feed only returns the
   months it has data for, and the screen counts bookings on published resources
   only. Try the 3-month period; if the screen says the session expired, open the

@@ -78,7 +78,7 @@
 
     const dialog = doc.createElement("dialog");
     dialog.className = "onejob-picker";
-    dialog.setAttribute("aria-label", "Find a resource, category or page");
+    dialog.setAttribute("aria-label", "Quick Pick Resource: find a resource, category or page");
 
     const input = doc.createElement("input");
     input.className = "onejob-picker-input";

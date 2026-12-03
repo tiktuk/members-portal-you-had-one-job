@@ -7,7 +7,7 @@
   const FEATURE_GUIDE = [
     {
       title: "Resources and pins",
-      description: "Browse groups in the Resources menu and pin a machine. On a single-resource calendar, press K to pin or unpin it. The pins strip opens its single-resource calendar; press P to search and open any resource, a whole category (\"All 3D printing\") or your bookings — the extension's overview or the portal page.",
+      description: "Browse groups in the One Job menu's Resources section and pin a machine. On a single-resource calendar, press K to pin or unpin it. The pins strip opens its single-resource calendar; press P to search and open any resource, a whole category (\"All 3D printing\") or your bookings — the extension's overview or the portal page.",
     },
     {
       title: "Booking Overview",

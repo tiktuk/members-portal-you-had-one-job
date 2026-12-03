@@ -53,6 +53,27 @@ test("shortcut help includes concise descriptions of the extension features", ()
   assert.match(shortcuts.FEATURE_GUIDE[0].description, /press K to pin or unpin/i);
 });
 
+test("the One Job menu names quick pick and orders statistics before keyboard help", () => {
+  const fullContent = readFileSync(join(here, "..", "src", "content.js"), "utf8");
+  const content = fullContent.slice(fullContent.indexOf("function renderMenuContent"));
+  const markers = [
+    'cfg.nav.overviewLabel || "Booking Overview"',
+    'cfg.nav.pickerLabel || "Quick Pick Resource"',
+    'cfg.weekGrid?.label || "Caro Week View"',
+    'cfg.nav.resourcesLabel || "Resources"',
+    'cfg.stats?.label || "Resource statistics"',
+    'cfg.nav.helpLabel || "Keyboard shortcuts"',
+    'cfg.nav.tourLabel || "Feature tour"',
+  ];
+  const positions = markers.map((marker) => content.indexOf(marker));
+  assert.ok(positions.every((position) => position >= 0));
+  assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+  for (const key of ["O", "P", "C", "S", "H"]) {
+    assert.match(content, new RegExp(`hint: singleKeys \\? "${key}"`));
+  }
+  assert.doesNotMatch(content, /shortcutLabel\(SHORTCUTS\.(overview|stats)\)\s*,\s*\n\s*title:/);
+});
+
 test("calendar range shifts preserve the span and other query parameters", () => {
   const shifted = new URLSearchParams(shortcuts.shiftDateRange(
     "start=2026-11-02T00%3A00%3A00.000%2B00%3A00&end=2026-11-09T00%3A00%3A00.000%2B00%3A00&group=Machines%3A+CNC+&onejob-resource=42",

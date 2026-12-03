@@ -74,7 +74,7 @@
     },
 
     /**
-     * The resource statistics screen, opened from the Resources menu (and the
+     * The resource statistics screen, opened from the One Job menu (and the
      * `shortcut`). Periods end today; bookings are fetched whole-month at a
      * time and the compact times are cached in `onejob:stats-cache`. `bands`
      * are booked hours per day, matching the colour scale on the resource
@@ -126,7 +126,7 @@
       /** Default for the popup's related-machine colours setting. */
       machineColors: true,
       label: "Caro Week View",
-      /** Label of the group's row in the Resources menu. */
+      /** Label of the group's row in the Resources submenu. */
       menuLabel: "Caro Week View",
       /** Label of the button above the calendar. */
       buttonLabel: "Caro Week View",
@@ -140,8 +140,8 @@
     /**
      * The feature tour on the first portal visit. `version` is the "seen"
      * marker (`settings.onboardingVersion`): bump it to show the tour again
-     * after rewriting it. The pin and statistics entry steps use the Resources
-     * menu, so the tour does not run while that menu is switched off.
+     * after rewriting it. The pin and entry steps use the One Job menu, so the
+     * tour does not run while that menu is switched off.
      */
     onboarding: {
       enabled: true,
@@ -158,7 +158,7 @@
         { key: "dayGridEvents", label: "Luma events in availability grid" },
         { key: "machineColors", label: "Machine colours in Caro Week View" },
         { key: "lumaEvents", label: "Luma events in overview" },
-        { key: "navMenu", label: "Resources in the main menu" },
+        { key: "navMenu", label: "One Job in the main menu" },
         { key: "singleKeyShortcuts", label: "Single-key shortcuts" },
         { key: "geoBlockPrompt", label: "Block location prompt" },
       ],
@@ -188,12 +188,18 @@
 
     nav: {
       enabled: true,
-      /** Label of the injected top-level menu item. */
-      label: "Resources",
-      /** Label of the injected booking-overview item next to it. */
+      /** Label of the injected top-level feature menu. */
+      label: "One Job",
+      /** Label of the nested resource browser inside it. */
+      resourcesLabel: "Resources",
+      /** Label of the booking-overview row in the feature menu. */
       overviewLabel: "Booking Overview",
-      /** Shorter label for the bottom-dock button on narrow windows. */
-      overviewShortLabel: "Overview",
+      /** Label of the quick-open row in the feature menu. */
+      pickerLabel: "Quick Pick Resource",
+      /** Label of the keyboard-shortcuts row in the feature menu. */
+      helpLabel: "Keyboard shortcuts",
+      /** Label of the feature-tour row in the feature menu. */
+      tourLabel: "Feature tour",
       /** Turn "Machines: 3D printing" into "3D printing" in the menu. */
       stripGroupPrefix: true,
       /** Hide types that have no resource groups. */

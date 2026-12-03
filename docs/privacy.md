@@ -24,17 +24,17 @@ goes to your own portal.
   Caro Week View and whether single-key shortcuts are enabled.
 - **Resource groups and bookings.** The extension reads the portal's resource
   list (type, group, name, bookable capacity and public image metadata) to
-  build the Resources menu and calendar header, and booking records to fill
-  the overview cards and Caro Week View. Booking
-  records include the name of the member who booked a shared resource, which
-  the portal already shows you on its own calendar.
+  build the One Job menu's resource browser and calendar header, and booking
+  records to fill the overview cards and Caro Week View. Booking records
+  include the name of the member who booked a shared resource, which the portal
+  already shows you on its own calendar.
 - **Resource statistics.** Booking times for the resources published in the
   portal are aggregated on your device to show the statistics screen. The
   cached records contain only the booking id, the resource id and the booking's
   start and end; member names, email addresses and notes are discarded.
 - **Your portal page.** The extension reads the portal's own navigation labels
-  and address to build the Resources menu and to keep the calendar view when you
-  navigate.
+  and address to build the resource browser and to keep the calendar view when
+  you navigate.
 - **A booking you confirm.** The overview and Caro Week View can book the slot just before or after
   a booking or workshop reservation, and cancel one of your own bookings with
   one of the portal's cancellation reasons. The dialog shows the resource, the
@@ -60,7 +60,7 @@ Everything stays on your device, in the extension's own local storage:
 - Pins and settings, including the week-view machine-colours preference and
   the single-key shortcuts preference (one local boolean).
 - A cached copy of the resource groups and their public capacity and image
-  metadata, so the Resources menu, calendar header and availability grid open
+  metadata, so the resource browser, calendar header and availability grid open
   instantly.
 - The portal session, so the overview page works without reopening the portal.
 - A cached copy of the booking times used by the statistics screen (resource id,

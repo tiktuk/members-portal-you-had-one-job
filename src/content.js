@@ -4,8 +4,8 @@
  * Responsibilities:
  *  1. Rewrite a bookings "list" URL to "calendar" before the SPA boots.
  *  2. Inject page.js into the page world to cover client-side navigation.
- *  3. Add a "Resources" menu to the portal's main navigation that links straight
- *     to each resource type / resource group in the calendar view.
+ *  3. Add a "One Job" menu to the portal's main navigation: its feature
+ *     shortcuts, with the resource type/group browser as a nested section.
  */
 (() => {
   "use strict";
@@ -24,8 +24,6 @@
   const MENU_ID = "onejob-menu";
   const DOCK_ID = "onejob-dock-button";
   const SHEET_ID = "onejob-sheet";
-  const OVERVIEW_NAV_ID = "onejob-overview-nav-item";
-  const OVERVIEW_DOCK_ID = "onejob-overview-dock-button";
   const PINS_BAR_ID = "onejob-pins-bar";
   const PINS_BAR_WRAP_ID = "onejob-pins-bar-wrap";
   const DAY_GRID_ID = "onejob-day-grid";
@@ -54,6 +52,12 @@
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18"></path><path d="M9 9v12"></path><path d="M15 9v12"></path></svg>';
   const STATS_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M2 20h20"></path></svg>';
+  const SEARCH_ICON =
+    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4.2-4.2"></path></svg>';
+  const HELP_ICON =
+    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.1-2.4 3.7"></path><path d="M12 17h.01"></path></svg>';
+  const TOUR_ICON =
+    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><path d="m10 8 5 4-5 4z"></path></svg>';
   const PIN_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>';
   const PIN_FILLED_ICON =
@@ -65,6 +69,7 @@
     groupsVersion: 0,
     pins: [],
     expandedGroups: new Set(),
+    resourcesMenuOpen: false,
     signature: "",
     ensureTimer: 0,
     tour: null,
@@ -250,9 +255,6 @@
       document.getElementById(SHEET_ID)?.remove();
     }
 
-    // The overview is its own entry point, so it stays when the menu is off.
-    ensureOverviewEntry();
-
     if (!menuEnabled) return;
 
     const signature = currentSignature();
@@ -285,7 +287,7 @@
       { key: "o", label: "Open Booking Overview" },
       { key: "s", label: "Open Statistics" },
       { key: "h", label: "Show keyboard shortcuts" },
-      { key: "p", label: "Find a resource" },
+      { key: "p", label: cfg.nav.pickerLabel || "Quick Pick Resource" },
     ];
 
     if (scope && state.settings.weekGrid !== false && globalThis.OneJobWeekGridView) {
@@ -502,7 +504,7 @@
       });
     }
     resourcePicker.open(() => pickerItems());
-    // When the resource list has not been fetched yet (the Resources menu is
+    // When the resource list has not been fetched yet (the One Job menu is
     // off), a refresh fills the picker on next open; offer an empty first
     // render instead of blocking the palette on a network call.
     if (!state.groups?.resources?.length) refreshGroups();
@@ -599,7 +601,7 @@
 
   /**
    * One item per menu type ("All machines") and one per group
-   * ("All 3D printing"), in the same order the Resources menu lists them.
+   * ("All 3D printing"), in the same order the resource submenu lists them.
    */
   function pickerCategoryItems() {
     const list = findNavList();
@@ -825,7 +827,18 @@
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      const wasOpen = menu.classList.contains("show");
       toggleMenu(item);
+      // A keyboard click (detail 0) opens straight into the menu; a pointer
+      // click leaves focus on the trigger until an arrow key is pressed.
+      if (!wasOpen && event.detail === 0) focusMenuItem(item, false);
+    });
+    button.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!menu.classList.contains("show")) toggleMenu(item);
+      focusMenuItem(item, event.key === "ArrowUp");
     });
 
     const menu = document.createElement("div");
@@ -896,6 +909,82 @@
 
     const content = document.createElement("div");
     content.className = "onejob-menu-content";
+    content.addEventListener("keydown", (event) => onMenuContentKeydown(event, explicitColumns));
+
+    const actions = document.createElement("div");
+    actions.className = "onejob-menu-actions";
+    const singleKeys = state.settings.singleKeyShortcuts !== false;
+
+    actions.appendChild(
+      menuAction({
+        label: cfg.nav.overviewLabel || "Booking Overview",
+        icon: OVERVIEW_ICON,
+        hint: singleKeys ? "O" : "",
+        title: `Open ${cfg.nav.overviewLabel || "Booking Overview"}`,
+        className: "onejob-menu-action-overview",
+        onSelect: () => openOverviewOverlay(),
+      }),
+    );
+
+    actions.appendChild(
+      menuAction({
+        label: cfg.nav.pickerLabel || "Quick Pick Resource",
+        icon: SEARCH_ICON,
+        hint: singleKeys ? "P" : "",
+        title: "Search resources, categories, pages and help",
+        className: "onejob-menu-action-picker",
+        onSelect: () => openResourcePicker(),
+      }),
+    );
+
+    if (state.settings.weekGrid !== false && globalThis.OneJobWeekGridView) {
+      actions.appendChild(
+        menuAction({
+          label: cfg.weekGrid?.label || "Caro Week View",
+          icon: WEEK_ICON,
+          hint: singleKeys ? "C" : "",
+          title: `Open ${cfg.weekGrid?.label || "Caro Week View"}`,
+          className: "onejob-menu-action-week",
+          onSelect: () =>
+            openWeekOverlay({ scope: calendarScope() || rememberedWeekScope() || fallbackWeekScope() }),
+        }),
+      );
+    }
+
+    content.appendChild(actions);
+
+    const resources = document.createElement("div");
+    resources.className = "onejob-resources-submenu";
+
+    const resourcesOpen = state.resourcesMenuOpen;
+    const panelId = explicitColumns ? "onejob-resources-panel-menu" : "onejob-resources-panel-sheet";
+    const resourcesToggle = document.createElement("button");
+    resourcesToggle.type = "button";
+    resourcesToggle.className = "onejob-resources-toggle";
+    resourcesToggle.setAttribute("role", "menuitem");
+    resourcesToggle.setAttribute("aria-expanded", String(resourcesOpen));
+    resourcesToggle.setAttribute("aria-controls", panelId);
+    resourcesToggle.title = `${resourcesOpen ? "Hide" : "Show"} resource types and groups`;
+    resourcesToggle.innerHTML = FUNNEL_ICON;
+
+    const resourcesLabel = document.createElement("span");
+    resourcesLabel.className = "onejob-resources-label";
+    resourcesLabel.textContent = cfg.nav.resourcesLabel || "Resources";
+    const resourcesChevron = document.createElement("span");
+    resourcesChevron.className = "onejob-group-chevron";
+    resourcesChevron.innerHTML = CHEVRON_ICON;
+    resourcesToggle.append(resourcesLabel, resourcesChevron);
+    resourcesToggle.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleResourcesMenu();
+    });
+    resources.appendChild(resourcesToggle);
+
+    const panel = document.createElement("div");
+    panel.className = "onejob-resources-panel";
+    panel.id = panelId;
+    panel.hidden = !resourcesOpen;
 
     const columns = document.createElement("div");
     columns.className = "onejob-columns";
@@ -924,7 +1013,7 @@
 
       for (const group of type.groups) {
         const key = groupKey(type.slug, group.name);
-        const resources = resourcesForGroup(type.slug, group.name);
+        const resourcesInGroup = resourcesForGroup(type.slug, group.name);
         const expanded = state.expandedGroups.has(key);
         const groupHref = U.bookingHref({
           webAddress,
@@ -938,7 +1027,7 @@
 
         const row = document.createElement("div");
         row.className = "onejob-group-row";
-        if (resources.length) {
+        if (resourcesInGroup.length) {
           row.appendChild(groupToggle({ group, key, expanded, active: groupActive }));
         } else {
           // A group with no resources cannot expand, so it keeps the link.
@@ -954,12 +1043,12 @@
         }
         section.appendChild(row);
 
-        if (resources.length) {
+        if (resourcesInGroup.length) {
           const resourceList = document.createElement("div");
           resourceList.className = "onejob-resource-list";
           resourceList.hidden = !expanded;
 
-          for (const resource of resources) {
+          for (const resource of resourcesInGroup) {
             const resourceRow = document.createElement("div");
             resourceRow.className = "onejob-resource-row";
             resourceRow.dataset.resourceId = String(resource.id);
@@ -1056,127 +1145,123 @@
       columns.appendChild(empty);
     }
 
-    content.appendChild(columns);
+    panel.appendChild(columns);
+    resources.appendChild(panel);
+    content.appendChild(resources);
 
-    // The statistics screen lives at the bottom of the menu.
-    const footer = document.createElement("div");
-    footer.className = "onejob-menu-footer";
-
-    const stats = document.createElement("button");
-    stats.type = "button";
-    stats.className = "onejob-menu-stats-button";
-    stats.innerHTML = STATS_ICON;
-    stats.append(document.createTextNode(cfg.stats?.label || "Resource statistics"));
-    stats.title = `Open ${cfg.stats?.label || "resource statistics"} (${shortcutLabel(SHORTCUTS.stats)})`;
-    stats.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu();
-      closeSheet();
-      openStatsOverlay();
-    });
-    footer.appendChild(stats);
-    content.appendChild(footer);
+    const support = document.createElement("div");
+    support.className = "onejob-menu-support";
+    support.appendChild(
+      menuAction({
+        label: cfg.stats?.label || "Resource statistics",
+        icon: STATS_ICON,
+        hint: singleKeys ? "S" : "",
+        title: `Open ${cfg.stats?.label || "resource statistics"}`,
+        className: "onejob-menu-action-stats onejob-menu-stats-button",
+        onSelect: () => openStatsOverlay(),
+      }),
+    );
+    support.appendChild(
+      menuAction({
+        label: cfg.nav.helpLabel || "Keyboard shortcuts",
+        icon: HELP_ICON,
+        hint: singleKeys ? "H" : "",
+        title: "Keyboard shortcuts and feature guide",
+        className: "onejob-menu-action-help",
+        onSelect: () => portalHelp?.open(),
+      }),
+    );
+    support.appendChild(
+      menuAction({
+        label: cfg.nav.tourLabel || "Feature tour",
+        icon: TOUR_ICON,
+        title: "Replay the feature tour",
+        className: "onejob-menu-action-tour",
+        onSelect: () => startFeatureTour(),
+      }),
+    );
+    content.appendChild(support);
 
     return content;
   }
 
-  /* ------------------------------------------------------------------ *
-   * Booking overview entry (its own item, not a row inside the menu)
-   * ------------------------------------------------------------------ */
-
-  function ensureOverviewEntry() {
-    if (!hasExtensionApis || !cfg.nav.enabled) {
-      document.getElementById(OVERVIEW_NAV_ID)?.remove();
-      document.getElementById(OVERVIEW_DOCK_ID)?.remove();
-      return;
-    }
-
-    // Desktop: a plain nav item right after Resources.
-    const list = findNavList();
-    if (list) {
-      let item = document.getElementById(OVERVIEW_NAV_ID);
-      if (!item || !list.contains(item)) item = buildOverviewNavItem();
-      const resources = document.getElementById(NAV_ID);
-      if (resources && list.contains(resources)) {
-        // after() is a no-op when the item already follows Resources.
-        if (resources.nextElementSibling !== item) resources.after(item);
-      } else if (!list.contains(item)) {
-        insertNavItem(list, item);
-      }
-    }
-
-    // Narrow: the portal swaps the navbar for a dock, so it gets a button too.
-    const dock = findDock();
-    if (dock) ensureOverviewDockButton(dock);
+  function focusMenuItem(item, last) {
+    const menu = item.querySelector(`#${MENU_ID}`);
+    const items = menu ? menuItems(menu) : [];
+    if (!items.length) return;
+    items[last ? items.length - 1 : 0].focus();
   }
 
-  function buildOverviewNavItem() {
-    const item = document.createElement("li");
-    item.className = "nav-item onejob-nav-item";
-    item.id = OVERVIEW_NAV_ID;
+  function menuItems(root) {
+    return [...root.querySelectorAll('a[href], button:not([disabled])')].filter(
+      (element) => !element.closest("[hidden]") && element.getClientRects().length,
+    );
+  }
 
+  function onMenuContentKeydown(event, desktop) {
+    if (event.key === "Tab") {
+      closeMenu();
+      closeSheet();
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (desktop) {
+        const item = document.getElementById(NAV_ID);
+        closeMenu();
+        item?.querySelector(".onejob-toggle")?.focus();
+      } else {
+        closeSheet();
+        document.getElementById(DOCK_ID)?.focus();
+      }
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+
+    const items = menuItems(event.currentTarget);
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement);
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : (Math.max(current, 0) + (event.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+    event.preventDefault();
+    event.stopPropagation();
+    items[next].focus();
+  }
+
+  function menuAction({ label, icon, hint = "", title = "", className = "", onSelect }) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "cursor-pointer nav-link onejob-overview-nav";
-    button.textContent = cfg.nav.overviewLabel;
-    button.title = `Open the booking overview (${shortcutLabel(SHORTCUTS.overview)})`;
+    button.className = `onejob-menu-action ${className}`.trim();
+    button.setAttribute("role", "menuitem");
+    if (title) button.title = title;
+    button.innerHTML = icon || "";
+
+    const text = document.createElement("span");
+    text.className = "onejob-menu-action-label";
+    text.textContent = label;
+    button.appendChild(text);
+
+    if (hint) {
+      const key = document.createElement("span");
+      key.className = "onejob-menu-action-hint";
+      key.setAttribute("aria-hidden", "true");
+      key.textContent = hint;
+      button.appendChild(key);
+    }
+
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       closeMenu();
       closeSheet();
-      openOverviewOverlay();
+      onSelect?.();
     });
-
-    item.appendChild(button);
-    return item;
-  }
-
-  function ensureOverviewDockButton(dock) {
-    const existing = document.getElementById(OVERVIEW_DOCK_ID);
-    if (existing && dock.contains(existing)) {
-      const resources = document.getElementById(DOCK_ID);
-      if (!resources?.parentElement || resources.nextElementSibling === existing) return;
-      resources.after(existing);
-      return;
-    }
-
-    const buttons = [...dock.querySelectorAll("button")].filter((button) => !button.id.startsWith("onejob"));
-    const reference = buttons[0];
-    if (!reference) return;
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.id = OVERVIEW_DOCK_ID;
-    // Reuse the portal's own dock classes so the button looks native.
-    button.className = `${reference.className} onejob-dock-button`;
-    button.setAttribute("aria-label", cfg.nav.overviewLabel);
-
-    const icon = document.createElement("span");
-    if (reference.firstElementChild?.className) icon.className = reference.firstElementChild.className;
-    icon.innerHTML = OVERVIEW_ICON;
-    const label = document.createElement("span");
-    if (reference.lastElementChild?.className) label.className = reference.lastElementChild.className;
-    label.textContent = cfg.nav.overviewShortLabel;
-    button.append(icon, label);
-
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      closeSheet();
-      openOverviewOverlay();
-    });
-
-    const resources = document.getElementById(DOCK_ID);
-    if (resources?.parentElement) {
-      // after() is a no-op when the button already follows Resources.
-      if (resources.nextElementSibling !== button) resources.after(button);
-    } else {
-      const more = buttons.find((candidate) => /more|mehr|más|plus/i.test(candidate.getAttribute("aria-label") || ""));
-      if (more) more.parentElement.insertBefore(button, more);
-      else reference.parentElement.appendChild(button);
-    }
+    return button;
   }
 
   /* ------------------------------------------------------------------ *
@@ -1631,11 +1716,12 @@
     }
 
     state.tourPending = false;
+    const requested = state.tourRequested;
     state.tourRequested = false;
     clearTourResume();
 
     // Someone who already pinned a resource found the feature on their own.
-    if (!seen && !resumed && state.pins.length) {
+    if (!seen && !resumed && !requested && state.pins.length) {
       markTourSeen();
       return;
     }
@@ -1652,8 +1738,6 @@
         `#${MENU_ID}`,
         `#${SHEET_ID}`,
         `#${DOCK_ID}`,
-        `#${OVERVIEW_NAV_ID}`,
-        `#${OVERVIEW_DOCK_ID}`,
         `#${PINS_BAR_ID}`,
         ".onejob-overview-overlay",
         ".onejob-picker",
@@ -1757,6 +1841,7 @@
         }
         // Re-open the group if it was collapsed between the steps.
         state.expandedGroups.add(group.key);
+        state.resourcesMenuOpen = true;
         openTourMenu();
       },
       target: () => (pinned() ? tourPinChip() || tourNavTarget() : tourResourcePin(group)),
@@ -1801,35 +1886,14 @@
       id: "week-entry",
       title: "Compare a whole category",
       body: () =>
-        `Caro Week View puts every resource in a category side by side. Find it in the Resources menu; ${
+        `Caro Week View puts every resource in a category side by side. Find it in the One Job menu; ${
           state.settings.singleKeyShortcuts === false
             ? "turn on Single-key shortcuts to use C from anywhere."
             : `${shortcutLabel(SHORTCUTS.week)} opens it from anywhere.`
         } Next opens a category view.`,
-      enter: () => {
-        if (group) {
-          state.expandedGroups.add(group.key);
-          openTourMenu();
-        } else {
-          closeMenu();
-          closeSheet();
-        }
-      },
-      target: () => {
-        const menuLabel = cfg.weekGrid?.menuLabel || "Caro Week View";
-        const menuTarget = group
-          ? [...(tourMenuRoot()?.querySelectorAll(".onejob-link") || [])].find(
-              (button) =>
-                button.getAttribute("aria-label") === `${menuLabel} of all ${group.label}`,
-            )
-          : null;
-        if (menuTarget) return menuTarget;
-
-        const label = cfg.weekGrid?.buttonLabel || "Caro Week View";
-        const actions =
-          document.getElementById(PINS_BAR_ID)?.querySelectorAll(".onejob-pins-action") || [];
-        return [...actions].find((button) => button.textContent.trim() === label) || tourNavTarget();
-      },
+      enter: () => openTourMenu(),
+      target: () =>
+        tourMenuRoot()?.querySelector(".onejob-menu-action-week") || tourNavTarget(),
       primaryLabel: "Open it",
     };
   }
@@ -1878,18 +1942,13 @@
   function tourOverviewEntryStep() {
     return {
       id: "overview-entry",
-      title: "Booking Overview is a nav item",
-      body: "This new item in the navigation opens the overview — a screen that covers the window the way the portal's own dialogs do, and closes with Escape or its ×. Next opens it so you can look around.",
+      title: "Booking Overview is in One Job",
+      body: "The One Job menu opens the overview — a screen that covers the window the way the portal's own dialogs do, and closes with Escape or its ×. Next opens it so you can look around.",
       enter: () => {
-        closeMenu();
         closeSheet();
+        openTourMenu();
       },
-      target: () => {
-        const nav = document.getElementById(OVERVIEW_NAV_ID);
-        if (isVisible(nav)) return nav;
-        const dock = document.getElementById(OVERVIEW_DOCK_ID);
-        return isVisible(dock) ? dock : nav || dock || tourNavTarget();
-      },
+      target: () => tourMenuRoot()?.querySelector(".onejob-menu-action-overview") || tourNavTarget(),
       primaryLabel: "Open it",
     };
   }
@@ -1898,7 +1957,7 @@
     return {
       id: "overview",
       title: "Every pin, two weeks ahead",
-      body: `One card per pinned machine with its next 14 days of bookings, your own bookings above them and workshops marked Reserved. Turn on Luma events in overview to add the space calendar here too. ${shortcutLabel(SHORTCUTS.overview)} opens it from anywhere.`,
+      body: () => `One card per pinned machine with its next 14 days of bookings, your own bookings above them and workshops marked Reserved. Turn on Luma events in overview to add the space calendar here too. ${state.settings.singleKeyShortcuts === false ? "Alt+O" : "O"} opens it from anywhere.`,
       enter: () => {
         closeMenu();
         closeSheet();
@@ -1965,8 +2024,8 @@
       title: "Jump anywhere with P",
       body: () =>
         state.settings.singleKeyShortcuts === false
-          ? "Use the button below to preview quick open. Turn on Single-key shortcuts in the toolbar popup to use P for the picker and H for help; Alt+O and Alt+S still work while it is off. Search pinned resources, categories, pages or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour."
-          : "Press P while you're not typing, or try the picker below. Search pinned resources, categories, pages or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour. H or ? opens the shortcut list and feature guide.",
+          ? "Use the button below to preview Quick Pick Resource. Turn on Single-key shortcuts in the toolbar popup to use P for the picker and H for help; Alt+O and Alt+S still work while it is off. Search pinned resources, categories, pages or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour."
+          : "Press P while you're not typing, or try Quick Pick Resource below. Search pinned resources, categories, pages or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour. H or ? opens the shortcut list and feature guide.",
       enter: () => {
         closeMenu();
         closeSheet();
@@ -1991,7 +2050,7 @@
     return {
       id: "stats-entry",
       title: "Resource statistics lives in the menu",
-      body: `The Resources menu ends in ${cfg.stats?.label || "Resource statistics"} — ${shortcutLabel(SHORTCUTS.stats)} opens it from anywhere. It covers the window like the overview did. Next opens it so you can look around.`,
+      body: () => `The One Job menu includes ${cfg.stats?.label || "Resource statistics"} — ${state.settings.singleKeyShortcuts === false ? "Alt+S" : "S"} opens it from anywhere. It covers the window like the overview did. Next opens it so you can look around.`,
       enter: () => {
         closeMenu();
         closeSheet();
@@ -3218,12 +3277,38 @@
     return `${slug}|${name}`;
   }
 
+  function toggleResourcesMenu() {
+    const keepFocus = document.activeElement?.classList?.contains("onejob-resources-toggle");
+    state.resourcesMenuOpen = !state.resourcesMenuOpen;
+    const item = document.getElementById(NAV_ID);
+    if (item) fillMenu(item);
+    if (isSheetOpen()) fillSheet();
+    if (keepFocus) {
+      [...document.querySelectorAll(".onejob-resources-toggle")]
+        .find((toggle) => toggle.getClientRects().length)
+        ?.focus();
+    }
+  }
+
   function toggleGroup(key) {
+    const keepFocus = document.activeElement?.classList?.contains("onejob-group-toggle");
     if (state.expandedGroups.has(key)) state.expandedGroups.delete(key);
     else state.expandedGroups.add(key);
     const item = document.getElementById(NAV_ID);
     if (item) fillMenu(item);
     if (isSheetOpen()) fillSheet();
+    if (keepFocus) {
+      [...document.querySelectorAll(".onejob-group-toggle")]
+        .find((toggle) => toggle.dataset.groupKey === key && toggle.getClientRects().length)
+        ?.focus();
+    }
+  }
+
+  /** Start the tour directly from the menu; unlike the first visit, this is explicit. */
+  function startFeatureTour() {
+    if (state.tour || state.tourStarting) return;
+    state.tourRequested = true;
+    maybeStartTour();
   }
 
   function readNavTypes(list) {
@@ -3270,6 +3355,7 @@
     button.type = "button";
     button.className = `onejob-group-toggle${active ? " is-active" : ""}`;
     button.dataset.group = group.name;
+    button.dataset.groupKey = key;
     button.setAttribute("aria-expanded", String(expanded));
     button.setAttribute("aria-label", `${expanded ? "Hide" : "Show"} ${group.label} resources`);
 

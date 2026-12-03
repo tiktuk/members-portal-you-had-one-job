@@ -2,7 +2,7 @@
 
 /**
  * The pinned resources overview, shared by the standalone page (overview.html)
- * and the in-portal overlay opened from the Resources menu. Both mount the same
+ * and the in-portal overlay opened from the One Job menu. Both mount the same
  * markup and stylesheet; only the surrounding shell differs.
  */
 (() => {
@@ -221,9 +221,9 @@
     if (ui.variant === "page") {
       const footer = el("footer", "footer");
       footer.append(
-        "Pins are managed from the ",
-        el("strong", null, cfg.nav.label),
-        " menu in the members portal.",
+        "Pins are managed from ",
+        el("strong", null, `${cfg.nav.label} → ${cfg.nav.resourcesLabel || "Resources"}`),
+        " in the members portal.",
       );
       fragment.appendChild(footer);
     }
@@ -800,7 +800,7 @@
         el(
           "p",
           null,
-          `Open the members portal, expand a group in the ${cfg.nav.label} menu and press the pin icon next to a resource.`,
+          `Open the members portal, expand a group under ${cfg.nav.label} → ${cfg.nav.resourcesLabel || "Resources"} and press the pin icon next to a resource.`,
         ),
       );
       ui.cards.appendChild(empty);

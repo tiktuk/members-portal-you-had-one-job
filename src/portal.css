@@ -1,4 +1,4 @@
-/* Members portal, you had one job — styles for the injected "Resources" menu.
+/* Members portal, you had one job — styles for the injected "One Job" menu.
    Scoped to .onejob-* so nothing else in the portal is affected. */
 
 .onejob-nav-item {
@@ -35,6 +35,96 @@
   /* content.js sets an explicit track count; this is the fallback */
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 0.5rem 1.5rem;
+}
+
+.onejob-menu-actions,
+.onejob-menu-support {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.onejob-menu-action,
+.onejob-resources-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.42rem 0.5rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
+  color: var(--bs-body-color, #212529);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.onejob-menu-action svg,
+.onejob-resources-toggle > svg {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  color: var(--bs-primary, #ff5b13);
+}
+
+.onejob-menu-action-label,
+.onejob-resources-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.onejob-menu-action-hint {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.35rem;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.onejob-menu-action:hover,
+.onejob-menu-action:focus-visible,
+.onejob-resources-toggle:hover,
+.onejob-resources-toggle:focus-visible {
+  background: var(--bs-primary-bg-subtle, #ffdecf);
+  color: var(--bs-primary, #ff5b13);
+}
+
+.onejob-resources-submenu {
+  margin: 0.2rem 0;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.onejob-resources-toggle {
+  font-weight: 650;
+}
+
+.onejob-resources-toggle .onejob-group-chevron svg {
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+}
+
+.onejob-resources-toggle[aria-expanded="true"] .onejob-group-chevron svg {
+  transform: rotate(0deg);
+}
+
+.onejob-resources-panel {
+  margin-top: 0.45rem;
+}
+
+.onejob-menu-support {
+  padding-top: 0.1rem;
 }
 
 /* ------------------------------------------------------------------ *
@@ -785,13 +875,6 @@ body > .onejob-keyboard-help {
   box-shadow: 0 0 0 1px var(--onejob-daygrid-line);
 }
 
-/* The overview is its own nav item, styled like the portal's own links. */
-.onejob-overview-nav {
-  border: 0;
-  background: none;
-  font: inherit;
-}
-
 /* ------------------------------------------------------------------ *
  * Shared overlay shell (pinned overview, resource statistics and week view;
  * contents are rendered in a shadow root from lib/*-view.js + *.css)
@@ -1047,42 +1130,6 @@ body > .onejob-keyboard-help {
   padding: 0.5rem;
   font-size: 0.9rem;
   color: var(--bs-secondary-color, #6c757d);
-}
-
-/* The statistics screen sits at the bottom of the menu. */
-.onejob-menu-footer {
-  margin-top: 0.15rem;
-  padding-top: 0.35rem;
-  border-top: 1px solid var(--bs-border-color, #dee2e6);
-}
-
-.onejob-menu-stats-button {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  width: 100%;
-  padding: 0.4rem 0.5rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: none;
-  color: var(--bs-body-color, #212529);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-}
-
-.onejob-menu-stats-button svg {
-  flex: 0 0 auto;
-  color: var(--bs-primary, #ff5b13);
-}
-
-.onejob-menu-stats-button:hover,
-.onejob-menu-stats-button:focus-visible {
-  background: var(--bs-primary-bg-subtle, #ffdecf);
-  color: var(--bs-primary, #ff5b13);
 }
 
 /* ------------------------------------------------------------------ *

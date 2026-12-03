@@ -269,7 +269,8 @@ dashboard's notes field and, if they need to live on disk, into
 - On a single-resource calendar, `k` toggles that resource's pin. Keyboard help
   always lists it and labels that scope; the key is ignored in editable fields
   and dialogs like the other character shortcuts. Unpinning with `k`, from the
-  Resources menu, or from the pins strip keeps the single-resource calendar open.
+  One Job menu's Resources section, or from the pins strip keeps the
+  single-resource calendar open.
 - On a type/category or pinned single-resource calendar, the wrapper shows a
   `.onejob-calendar-scope-heading` above the pins strip with the category or
   resource name. A single resource with `allocation > 1` appends
@@ -304,11 +305,9 @@ dashboard's notes field and, if they need to live on disk, into
 ## Pinned resources overview
 
 - `overview.html` is a standalone extension page (opened from the popup's
-  **Overview →** link). In the portal, **Booking Overview** is its own nav item
-  (`ensureOverviewEntry()` / `overviewLabel` in `config.nav`) right after
-  Resources, and a second dock button (`overviewShortLabel`) on narrow windows;
-  both open the same view as an overlay. It is not a row inside the Resources
-  menu any more, and it is shown even when that menu is switched off — it has no
+  **Overview →** link). In the portal, **Booking Overview** is the first row of
+  the **One Job** menu (`overviewLabel` in `config.nav`) and opens the same view
+  as an overlay. The row is not shown when that menu is switched off. It has no
   pins requirement either, since the overview still lists the member's own
   bookings. Both render one card per pin, mirroring the Django web app's
   dashboard widgets: icon, name, group, day-grouped bookings and resource
@@ -334,8 +333,9 @@ dashboard's notes field and, if they need to live on disk, into
   320px cards need 1328px, so it silently fell back to three columns.
 - `.my-bookings` holds a single card, so it is a fixed `minmax(0, 420px)` track;
   auto-fit would stretch it across the whole row.
-- **Alt+O** (`config.overview.shortcut`) opens the overlay from anywhere on the
-  portal. `matchesShortcut` compares `event.code`, because Option+O reports
+- **O** opens the overlay from anywhere on the portal while single-key shortcuts
+  are on; **Alt+O** (`config.overview.shortcut`) also works either way.
+  `matchesShortcut` compares `event.code`, because Option+O reports
   `key: "ø"` on macOS; the handler ignores keystrokes in inputs, textareas,
   selects and contenteditable elements.
 - Extension pages cannot read the portal's `AUTH_TOKEN` cookie. `content.js`
@@ -545,11 +545,13 @@ dashboard's notes field and, if they need to live on disk, into
 
 ## Resource statistics
 
-- **Entry point:** the bottom of the Resources menu (`renderMenuContent`), so it
-  is mirrored in the mobile sheet. `openStatsOverlay()` in `content.js` closes
-  the menu and mounts `OneJobStatsView` into the shared overlay shell. **Alt+S**
-  (`config.stats.shortcut`) opens it even when the Resources menu is switched
-  off. There is deliberately no separate nav item or popup link.
+- **Entry point:** the **Resource statistics** row of the One Job menu
+  (`renderMenuContent`), below the nested Resources browser and above keyboard
+  help, so it is mirrored in the mobile sheet. `openStatsOverlay()` in
+  `content.js` closes the menu and mounts `OneJobStatsView` into the shared
+  overlay shell. **S** opens it while single-key shortcuts are on, and **Alt+S**
+  (`config.stats.shortcut`) works even when the menu is switched off. There is
+  deliberately no separate nav item or popup link.
 - **Group scope:** each expanded group's resource list ends with a `Statistics`
   row under `Show all`; it calls `openStatsOverlay({ scope: { type, group, label } })`.
   `OneJobStatsView.mount` stores the scope and `lib/stats.js::filterResources`
@@ -561,7 +563,7 @@ dashboard's notes field and, if they need to live on disk, into
   `GET /en/bookings/fullCalendarBookings?showAll=&start=…&end=…`, one request per
   **whole calendar month** (the current month ends at `now`). Resources come
   from `/api/public/resources/published/details` (fetched by the view itself,
-  because `onejob:groups` is only written while the Resources menu is enabled);
+  because `onejob:groups` is only written while the One Job menu is enabled);
   `onejob:groups.resources` is the fallback when that fetch fails. Only bookings
   whose `resourceId` is in the published list are counted; workshop
   reservations (`fullCalendarEvents`) and Luma events are not.
@@ -1033,11 +1035,13 @@ dashboard's notes field and, if they need to live on disk, into
   is the exact habit the tour is about, so it must not make the tour restart on
   every page. A resumed tour bypasses the seen check but still consumes the
   marker once.
-- There is one way back in: *Replay* in the popup, which writes
-  `onejob:tour-request` (`Date.now()`). `content.js` consumes the request on load
-  and on `chrome.storage.onChanged` (reset to 0, so it runs once) and forces the
-  tour even when it was already seen. The popup refuses with a hint while the
-  Resources menu is switched off, since the pin step opens it.
+- There are two ways back in: *Replay* in the popup writes `onejob:tour-request`
+  (`Date.now()`), which `content.js` consumes on load and on
+  `chrome.storage.onChanged` (reset to 0, so it runs once); the **Feature tour**
+  row in the One Job menu calls `startFeatureTour()` directly in the current
+  page. Both force the tour even when it was already seen. The popup refuses
+  with a hint while the One Job menu is switched off, since the pin step opens
+  it.
 - A normal start waits (without marking itself seen) until groups have loaded and
   the navigation is on screen; a resumed start waits for `#onejob-day-grid`
   instead, and `start()` schedules it before the group fetch so the calendar page
@@ -1116,8 +1120,16 @@ dashboard's notes field and, if they need to live on disk, into
 - The injected `<li>` lives inside a React-rendered `<ul>`; a MutationObserver
   re-inserts it if React removes it. Keep `ensureNav()` idempotent and cheap —
   it runs on every DOM mutation (debounced) and on a 1 s fallback timer.
-- `renderMenuContent()` feeds both the desktop dropdown and the mobile sheet;
-  only the dropdown sets an explicit grid track count (its width is
+- `renderMenuContent()` feeds both the desktop dropdown and the mobile sheet.
+  Its order is deliberate: Booking Overview, Quick Pick Resource and Caro Week
+  View (`menuAction()` rows), the collapsed Resources browser
+  (`state.resourcesMenuOpen`, not persisted), then Resource statistics,
+  Keyboard shortcuts and Feature tour. Do not reintroduce a separate overview
+  nav item or dock button. The rows show single-key hints only while that
+  setting is on; Alt+O/Alt+S still work independently. Menu keyboard support is
+  the lightweight `onMenuContentKeydown` roving focus (ArrowUp/Down/Home/End,
+  Escape restores the trigger); Safari support ruled out newer popover/focusgroup
+  APIs. Only the dropdown sets an explicit grid track count (its width is
   content-driven). Sheet columns use the CSS `auto-fill` fallback.
 - `src/lib/*.js` must stay dependency-free and side-effect free (they are
   loaded in both worlds and in the tests).

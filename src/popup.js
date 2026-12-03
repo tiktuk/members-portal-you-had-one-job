@@ -38,7 +38,7 @@
   async function init() {
     const settings = { ...DEFAULTS, ...((await get(cfg.storageKeys.settings)) || {}) };
     navRowTitle.textContent = `${cfg.nav.label} in the main menu`;
-    navRowHint.textContent = `Adds a “${cfg.nav.label}” menu with every resource group. Pin resources to keep them at the top of the page.`;
+    navRowHint.textContent = `Adds the “${cfg.nav.label}” menu with the extension’s features and every resource group. Pin resources to keep them at the top of the page.`;
     calendarToggle.checked = settings.calendarDefault !== false;
     dayGridToggle.checked = settings.dayGrid !== false;
     dayGridEventsToggle.checked = settings.dayGridEvents !== false;
@@ -136,7 +136,7 @@
   function renderPins(pins) {
     const count = Array.isArray(pins) ? pins.filter((pin) => pin && pin.id).length : 0;
     if (!count) {
-      pinsStatus.textContent = `No pinned resources yet — pin one in the portal’s ${cfg.nav.label} menu.`;
+      pinsStatus.textContent = `No pinned resources yet — open ${cfg.nav.resourcesLabel || "Resources"} in the portal’s ${cfg.nav.label} menu and pin one.`;
       overviewLink.classList.add("is-disabled");
       overviewLink.setAttribute("aria-disabled", "true");
       overviewLink.removeAttribute("href");
