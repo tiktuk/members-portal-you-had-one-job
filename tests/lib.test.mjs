@@ -244,6 +244,39 @@ test("linkedResourceIds follows links in both directions", () => {
   assert.deepEqual(plain([...fromRecords.get("8")]), ["7"]);
 });
 
+test("usefulLinksForScope matches configured category links", () => {
+  const { OneJobGroups } = loadLibs();
+  const cnc = {
+    label: "MotionLab CNC Feeds & Speeds Calculator",
+    url: "https://tiktuk.github.io/cncfeedspeed/",
+  };
+  assert.deepEqual(plain(OneJobGroups.usefulLinksForScope({ type: "machines", group: "Machines: CNC Machining " })), [cnc]);
+  assert.deepEqual(plain(OneJobGroups.usefulLinksForScope({ type: "machines", group: "Machines: CNC Machining" })), [cnc]);
+  assert.deepEqual(plain(OneJobGroups.usefulLinksForScope({ type: "machines", group: "Machines: Laser Cutting" })), []);
+  assert.deepEqual(plain(OneJobGroups.usefulLinksForScope({ type: "labs", group: "Labs: CNC Machining" })), []);
+  assert.deepEqual(plain(OneJobGroups.usefulLinksForScope({ type: "machines", group: "" })), []);
+
+  const custom = [
+    { label: "Everywhere", url: "https://example.com/all" },
+    { label: "Machines", url: "https://example.com/machines", type: "machines" },
+    { label: "CNC", url: "https://example.com/cnc", group: "Machines: CNC Machining" },
+    { label: "One machine", url: "https://example.com/one", resourceIds: [1415309496] },
+  ];
+  assert.deepEqual(
+    plain(OneJobGroups.usefulLinksForScope({ type: "machines", group: "Machines: CNC Machining", resourceId: "1415309496" }, custom)),
+    [
+      { label: "Everywhere", url: "https://example.com/all" },
+      { label: "Machines", url: "https://example.com/machines" },
+      { label: "CNC", url: "https://example.com/cnc" },
+      { label: "One machine", url: "https://example.com/one" },
+    ],
+  );
+  assert.deepEqual(
+    plain(OneJobGroups.usefulLinksForScope({ type: "labs", group: "Labs: Outdoor Lab", resourceId: "1415309502" }, custom)),
+    [{ label: "Everywhere", url: "https://example.com/all" }],
+  );
+});
+
 test("buildMenuModel keeps the portal's type order and strips prefixes", () => {
   const { OneJobGroups } = loadLibs();
   const groups = OneJobGroups.groupsBySlugFromPayload(PAYLOAD);

@@ -15,6 +15,7 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 - The pinned-resource heatmap grew into a true availability grid: exact busy blocks over the next four weeks, free time at a glance and the next free slot named.
 - Release notes inside the extension: the main changes pop up after an update, and the One Job menu links to the full notes.
 - Calendar headers now name and picture the machine or category you are looking at.
+- CNC machining calendar headers link directly to the MotionLab feeds and speeds calculator.
 
 ### Added
 
@@ -28,6 +29,10 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 - The single-resource calendar header notes when a resource has several
   bookable units (for example, `3 bookable units`).
 - The single-resource calendar header shows the resource's image at the right.
+- Calendar headers can show scoped external tools as useful links, configured
+  in `config.usefulLinks` by resource type, category and optionally resource
+  id. The first one links CNC Machining and its machines to the MotionLab CNC
+  Feeds & Speeds Calculator.
 - Release notes inside the extension. A **What's new** row in the One Job
   menu's support section (and a quick-open entry) opens the full notes — a
   standalone page with every version, its summary and the detailed sections —

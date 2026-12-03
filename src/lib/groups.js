@@ -115,6 +115,37 @@
     return links;
   }
 
+  function comparableGroupName(groupName) {
+    return displayGroupName(groupName, true).replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  /**
+   * Configured external tools matching a calendar scope. Every present filter
+   * (`type`, `group`, `resourceIds`) must match; a link with no filters is
+   * global. Group comparison ignores the portal prefix, trailing spaces and
+   * case, so both "Machines: CNC Machining " and "CNC Machining" configure the
+   * same link.
+   */
+  function usefulLinksForScope(scope, links = config.usefulLinks) {
+    if (!scope) return [];
+    const type = String(scope.type || "").trim().toLowerCase();
+    const group = comparableGroupName(scope.group);
+    const resourceId = scope.resourceId != null ? String(scope.resourceId) : "";
+    const result = [];
+
+    for (const link of Array.isArray(links) ? links : []) {
+      const label = String(link?.label || "").trim();
+      const url = String(link?.url || "").trim();
+      if (!label || !url) continue;
+      if (link.type && String(link.type).trim().toLowerCase() !== type) continue;
+      if (link.group && comparableGroupName(link.group) !== group) continue;
+      const resourceIds = Array.isArray(link.resourceIds) ? link.resourceIds.map(String) : [];
+      if (resourceIds.length && !resourceIds.includes(resourceId)) continue;
+      result.push({ label, url });
+    }
+    return result;
+  }
+
   /**
    * @param {Record<string, string[]>} groupsBySlug
    * @param {{slug: string, label?: string}[]} types  preferred order (usually from the portal menu)
@@ -162,6 +193,7 @@
     resourceListFromPayload,
     groupsBySlugFromPayload,
     linkedResourceIds,
+    usefulLinksForScope,
     buildMenuModel,
   };
 })();

@@ -300,7 +300,10 @@ dashboard's notes field and, if they need to live on disk, into
   resource name. A single resource with `allocation > 1` appends
   `N bookable units` to its detail line, and a resource with image metadata
   shows its picture at the right (`OneJobUrl.resourceImageUrl`; hidden again
-  if the image request fails). It is omitted on `/all`.
+  if the image request fails). `config.usefulLinks` adds scoped external
+  tools under the detail line (`G.usefulLinksForScope`; filters are `type`,
+  prefix/trailing-space-insensitive `group` and optional `resourceIds`), such
+  as the CNC feeds-and-speeds calculator. It is omitted on `/all`.
 - Where the strip is mounted depends on `<main>`'s own display
   (`mountPinsBar()`): booking pages have a plain block `<main>` and the strip is
   its first child, but the personal pages (`/user/dashboard/*`) render

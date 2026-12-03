@@ -289,6 +289,21 @@
       "storage-units",
     ],
 
+    /**
+     * External tools shown in the calendar header when the scope matches.
+     * `type` and `group` are optional filters; the group may be written with
+     * or without the portal's "Machines:" prefix and trailing space. Optional
+     * `resourceIds` narrows a link to individual resources.
+     */
+    usefulLinks: [
+      {
+        label: "MotionLab CNC Feeds & Speeds Calculator",
+        url: "https://tiktuk.github.io/cncfeedspeed/",
+        type: "machines",
+        group: "CNC Machining",
+      },
+    ],
+
     storageKeys: {
       settings: "onejob:settings",
       groups: "onejob:groups",

@@ -207,6 +207,35 @@
   line-height: 1.35;
 }
 
+.onejob-calendar-scope-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  margin-top: 0.1rem;
+}
+
+.onejob-calendar-scope-links[hidden] {
+  display: none;
+}
+
+.onejob-calendar-scope-links a {
+  color: var(--bs-primary, #ff5b13);
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.onejob-calendar-scope-links a:hover,
+.onejob-calendar-scope-links a:focus-visible {
+  text-decoration: underline;
+}
+
+.onejob-calendar-scope-links a:focus-visible {
+  outline: 2px solid var(--bs-primary, #ff5b13);
+  outline-offset: 2px;
+}
+
 /* Help sits beside the Statistics action when the portal strip is present. */
 .onejob-keyboard-help {
   display: inline-flex;

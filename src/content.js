@@ -2394,7 +2394,11 @@
       title.className = "onejob-calendar-scope-title";
       const detail = document.createElement("p");
       detail.className = "onejob-calendar-scope-detail";
-      copyWrap.append(kicker, title, detail);
+      const links = document.createElement("nav");
+      links.className = "onejob-calendar-scope-links";
+      links.setAttribute("aria-label", "Useful links");
+      links.hidden = true;
+      copyWrap.append(kicker, title, detail, links);
       const image = document.createElement("img");
       image.className = "onejob-calendar-scope-image";
       image.alt = "";
@@ -2419,8 +2423,29 @@
     if (detail.textContent !== copy.detail) detail.textContent = copy.detail;
     detail.hidden = !copy.detail;
 
-    const image = heading.querySelector(".onejob-calendar-scope-image");
     const resource = scope.resourceId ? findResource(scope.resourceId) : null;
+    const linkScope = resource
+      ? { ...scope, type: scope.type || resource.type, group: resource.group || scope.group }
+      : scope;
+    const usefulLinks = G.usefulLinksForScope(linkScope);
+    const links = heading.querySelector(".onejob-calendar-scope-links");
+    const linksKey = JSON.stringify(usefulLinks);
+    if (links.dataset.key !== linksKey) {
+      links.dataset.key = linksKey;
+      links.replaceChildren(
+        ...usefulLinks.map((item) => {
+          const link = document.createElement("a");
+          link.href = item.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = `${item.label} ↗`;
+          return link;
+        }),
+      );
+    }
+    links.hidden = !usefulLinks.length;
+
+    const image = heading.querySelector(".onejob-calendar-scope-image");
     const webAddress = U.webAddressFromLocation(location.pathname) || cfg.portal.webAddress;
     const imageUrl = scope.resourceId
       ? U.resourceImageUrl(resource, webAddress, { width: 176, height: 176 })
