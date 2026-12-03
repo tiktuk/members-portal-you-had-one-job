@@ -100,6 +100,8 @@ test("content script loads shared libraries before itself", () => {
     "lib/stats-view.js",
     "lib/weekgrid-view.js",
     "lib/tour.js",
+    "lib/release-notes.js",
+    "lib/release-notes-view.js",
     "content.js",
   ]);
   assert.equal(entry.run_at, "document_start");

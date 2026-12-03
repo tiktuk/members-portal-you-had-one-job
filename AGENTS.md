@@ -7,6 +7,7 @@ build step for the extension itself: `src/` is the unpacked extension.
 
 ```bash
 npm test                       # node --test tests/*.test.mjs  (no dependencies)
+npm run notes                  # regenerate src/lib/release-notes.js from CHANGELOG.md
 python3 scripts/make-icons.py  # regenerate src/icons/*.png
 npm run build                  # dist/chrome, dist/*.zip, dist/safari Xcode project
 python3 -m http.server 8765    # then open /tests/fixture.html
@@ -23,6 +24,13 @@ directory argument as a module path instead of discovering tests in it.
   if they differ or if `CHANGELOG.md` has no released entry matching it.
 - Every user-visible change adds a bullet under `## [Unreleased]` in
   `CHANGELOG.md` (Added / Changed / Fixed / Removed, Keep a Changelog format).
+  Each release also carries a `**Summary**` bullet list right after its
+  heading — the short member-facing version the release-notes page highlights
+  and the after-update dialog reads. Write it as the release shapes up, not at
+  release time.
+- `src/lib/release-notes.js` is generated from the changelog (`npm run notes`)
+  and committed; `tests/release-notes.test.mjs` fails when it drifts, and the
+  newest release must have a non-empty summary.
 - To release, move those bullets into a new `## [x.y.z] - YYYY-MM-DD` section
   and bump both files. Semver: patch = fix, minor = new feature or setting,
   major = something that breaks existing installs (renamed storage keys, new
@@ -70,8 +78,9 @@ dashboard's notes field and, if they need to live on disk, into
   `lib/url.js`, `lib/keyboard-shortcuts.js`, `lib/resource-picker.js`,
   `lib/groups.js`, `lib/overview.js`, `lib/stats.js`, `lib/weekgrid.js`,
   `lib/booking-dialog.js`, `lib/overview-view.js`, `lib/stats-view.js`,
-  `lib/weekgrid-view.js` and `lib/tour.js` **before** `content.js` (classic
-  scripts, shared via `globalThis`).
+  `lib/weekgrid-view.js`, `lib/tour.js`, `lib/release-notes.js` and
+  `lib/release-notes-view.js` **before** `content.js` (classic scripts, shared
+  via `globalThis`).
 - `src/lib/config.js` — all tunables (labels, API host, type slugs, cache TTL).
 - `src/lib/url.js` — booking URL parsing/rewriting and resource image URLs;
   used by both worlds.
@@ -106,24 +115,39 @@ dashboard's notes field and, if they need to live on disk, into
 - `src/lib/tour.js` — the first-run feature tour's card, steps and geometry
   (`OneJobTour.start` / `place` / `center`); loaded by the content script and the
   tests, never by the page.
+- `src/lib/release-notes.js` — the release notes as data, **generated** from
+  `CHANGELOG.md` by `scripts/make-release-notes.mjs` (do not edit); exposes
+  `OneJobReleaseNotes`.
+- `src/lib/release-notes-view.js` — hand-written release-notes UI:
+  `OneJobReleaseNotesView.mountPage` for the standalone page,
+  `openWhatsNew` for the in-portal after-update dialog, plus the pure helpers
+  (`versionCompare`, `releasesAfter`, `summaryFor`, `inlineMarkdown`) the tests
+  cover.
+- `src/release-notes.html` / `release-notes.js` / `release-notes.css` — the
+  standalone release-notes page, opened in a tab from the popup, the One Job
+  menu and the quick-open picker. It is in `web_accessible_resources` because
+  the portal links to it with `window.open`.
 - `src/content.js` — isolated world: initial list→calendar rewrite, nav menu,
   group/resource fetching and caching, pins (the strip and the menu's pin
   buttons), the pins strip, the day grid under it, settings, the shared overlay
-  shell and both overlays (pinned overview and resource statistics).
+  shell and both overlays (pinned overview and resource statistics), and the
+  after-update "what's new" dialog.
 - `src/page.js` — page world: `history.pushState`/`replaceState` patch, the
   explicit-list detection, the single-resource calendar (XHR payload filter
   + group-filter bypass), and the `navigator.geolocation` block.
 - `src/background.js` — service worker that proxies Luma's public API (CORS and
-  caching); the only place that talks to `api.luma.com`. Also reconciles the
-  portal registrations with their host permissions on install/startup.
+  caching); the only place that talks to `api.luma.com`. Also records the
+  update marker (`onejob:notes-request` / `onejob:notes-from`) on
+  `chrome.runtime.onInstalled` that the after-update dialog reads.
 - `src/overview.html` / `overview.js` — standalone pinned resources page; the
   body is empty and `overview.js` mounts the shared view into it.
 - `src/overview.css` — stylesheet for both overview variants (page and overlay).
 - `src/stats.css` — the statistics screen's own styles, loaded after
   `overview.css` in the same shadow root so it can reuse the palette, header,
   buttons, notices and footer.
-- `src/popup.*` — toolbar settings UI (nine toggles, the tour replay row, group
-  cache status, link to the pinned overview).
+- `src/popup.*` — toolbar settings UI (nine toggles, the tour replay row, the
+  release-notes row and version, group cache status, link to the pinned
+  overview).
 - `tests/` — `node --test` suites plus browser harnesses: `fixture.html`
   (debugging the content script), `screenshots.html` (README and store images
   with invented members, machines and bookings), and `popup-screenshot.html`
@@ -1059,6 +1083,47 @@ dashboard's notes field and, if they need to live on disk, into
   availability step navigates to, so `?onejob-resource=<id>` is how the post-resume
   state is checked. `tests/screenshots.html` always marks it seen.
 
+## Release notes
+
+- The changelog is the single source. `scripts/make-release-notes.mjs` parses
+  every `## [x.y.z] - date` release into `src/lib/release-notes.js` (generated,
+  committed, do not edit): the `**Summary**` bullet list written for members,
+  then the detailed sections with their bullets unwrapped onto single lines.
+  Blank lines inside a bullet list do not end it — the parser skips ahead to
+  the next `- `. Repeated section headings (1.2.0 has two Fixed batches) merge
+  into one. `npm run notes` regenerates; `tests/release-notes.test.mjs`
+  compares the file byte-for-byte with a fresh render, so a changelog edit
+  without a regeneration fails the tests.
+- `src/lib/release-notes-view.js` renders for both surfaces: `mountPage` into
+  the standalone page (newest release expanded, the rest behind `<details>`)
+  and `openWhatsNew` as a native `<dialog>` in the portal. The dialog carries
+  the keyboard-help dialog's base class on purpose: the shortcut handlers
+  (`K.isInDialog`, `K.isHelpDialog`) then treat it as a dialog for free. Its
+  bullets go through `inlineMarkdown`, which escapes everything and only
+  re-emits `**bold**`, `*italic*`, `` `code` `` and http(s) links.
+- `summaryFor()` is what a member reads: the curated summary when the release
+  has one, otherwise the first bullets of the first non-empty section
+  (preferring Added). Summaries are required on the newest release — the test
+  enforces it — because that is the text the after-update dialog shows.
+- The after-update flow: the background worker's `chrome.runtime.onInstalled`
+  listener (reason `update` only) writes `onejob:notes-request` and
+  `onejob:notes-from`. The content script reads them on the next portal visit
+  and, after `config.releaseNotes.whatsNewDelayMs`, opens the dialog with the
+  summaries of every version since `notesFrom` (semver compare, capped at
+  `maxVersions`). The marker is consumed **when the dialog opens**, not when
+  it is read: a first visit belongs to the feature tour, so while the tour
+  will run, is pending or is running the marker stays in storage for the next
+  visit. The tour needs the One Job menu, so with the menu switched off the
+  dialog does not wait for it.
+  Two portal tabs can both open it; that beats losing it to a fast tab close.
+- Opening the page from the portal is a plain `window.open` of
+  `chrome.runtime.getURL("release-notes.html")` — content scripts have no
+  `chrome.tabs` — which is why the html is in `web_accessible_resources`. The
+  popup uses `chrome.tabs.create` instead and does not need the entry.
+- `releasesAfter` with an empty `from` returns only the newest release: an
+  update marker without a parseable previous version shows one version, not
+  the whole history.
+
 ## Luma events
 
 - Mirrors the Django app's `Space.luma_source` + `SpaceMembership.show_luma_events`.
@@ -1124,7 +1189,7 @@ dashboard's notes field and, if they need to live on disk, into
   Its order is deliberate: Booking Overview, Quick Pick Resource and Caro Week
   View (`menuAction()` rows), the collapsed Resources browser
   (`state.resourcesMenuOpen`, not persisted), then Resource statistics,
-  Keyboard shortcuts and Feature tour. Do not reintroduce a separate overview
+  Keyboard shortcuts, What's new and Feature tour. Do not reintroduce a separate overview
   nav item or dock button. The rows show single-key hints only while that
   setting is on; Alt+O/Alt+S still work independently. Menu keyboard support is
   the lightweight `onMenuContentKeydown` roving focus (ArrowUp/Down/Home/End,

@@ -133,6 +133,9 @@
       // `?onejob-resource=<id>` opens the single-resource view, so the day grid
       // can be checked without walking the menu first.
       const fixtureResource = new URLSearchParams(location.search).get("onejob-resource");
+      // `?notes=<version>` pretends the extension just updated from that
+      // version, so the what's-new dialog opens after the boot delay.
+      const fixtureNotes = new URLSearchParams(location.search).get("notes");
 
       // Pretend we are on the real portal route.
       history.replaceState(
@@ -174,6 +177,9 @@
       const store = {
         "onejob:settings": settings,
         "onejob:pins": [],
+        ...(fixtureNotes
+          ? { "onejob:notes-request": Date.now(), "onejob:notes-from": fixtureNotes }
+          : {}),
         // Lets the pinned overview overlay load without the real portal.
         "onejob:session": {
           accessToken: "fixture-token",
@@ -473,6 +479,8 @@
         "lib/stats-view.js",
         "lib/weekgrid-view.js",
         "lib/tour.js",
+        "lib/release-notes.js",
+        "lib/release-notes-view.js",
         "content.js",
       ]) {
         document.write(`<script src="/src/${src}?t=${Date.now()}"><\/script>`);

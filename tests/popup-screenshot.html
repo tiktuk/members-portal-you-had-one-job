@@ -56,7 +56,10 @@
           const store = ${JSON.stringify(store)};
           const listeners = [];
           window.chrome = {
-            runtime: { getURL: (path) => "/src/" + path },
+            runtime: {
+              getURL: (path) => "/src/" + path,
+              getManifest: () => ({ version: "1.2.0" }),
+            },
             tabs: { create: () => {} },
             storage: {
               local: {

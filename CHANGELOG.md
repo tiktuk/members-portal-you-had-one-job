@@ -9,11 +9,29 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+**Summary**
+
+- The portal menu is now **One Job**: Booking Overview, quick pick, Caro Week View, statistics, keyboard help and the feature tour in one place, with the resource browser inside it.
+- The pinned-resource heatmap grew into a true availability grid: exact busy blocks over the next four weeks, free time at a glance and the next free slot named.
+- Release notes inside the extension: the main changes pop up after an update, and the One Job menu links to the full notes.
+- Calendar headers now name and picture the machine or category you are looking at.
+
 ### Added
 
 - The single-resource calendar header notes when a resource has several
   bookable units (for example, `3 bookable units`).
 - The single-resource calendar header shows the resource's image at the right.
+- Release notes inside the extension. A **What's new** row in the One Job
+  menu's support section (and a quick-open entry) opens the full notes — a
+  standalone page with every version, its summary and the detailed sections —
+  and the toolbar popup shows the running version next to a Release notes row
+  of its own. After an update, the next portal visit opens a small dialog with
+  the summary bullets of every version since the one before, once; the
+  background worker records the update (`chrome.runtime.onInstalled`), and
+  dismissing or updating again is the end of it. The notes are generated from
+  `CHANGELOG.md` into `src/lib/release-notes.js` (`npm run notes`), including
+  the new per-release `**Summary**` bullets written for members;
+  `tests/release-notes.test.mjs` fails when the file drifts.
 
 ### Changed
 
@@ -51,6 +69,13 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
   of the same span instead of drawing twice on a linked column.
 
 ## [1.2.0] - 2026-11-26
+
+**Summary**
+
+- Caro Week View compares every machine of a category side by side for the week; click a free slot to book it, or one of your own bookings to cancel it.
+- Book without the mouse: `b` arms a slot cursor you steer with the arrow keys.
+- Press `p` to jump to any machine, category, the booking overview or the help.
+- Single-key shortcuts throughout — `h` lists the active ones.
 
 ### Fixed
 
@@ -206,6 +231,10 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [1.1.1] - 2026-11-17
 
+**Summary**
+
+- Store copy and release downloads tidied up; nothing changes in daily use.
+
 ### Changed
 
 - The store description no longer promises "one click": the manifest's
@@ -217,6 +246,13 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
   releases no longer look alike.
 
 ## [1.1.0] - 2026-11-17
+
+**Summary**
+
+- Book the free gap right before or after a booking in one click, and cancel your own bookings from the overview.
+- Resource statistics: heatmaps and charts for every machine over up to a year.
+- Pins sit in a strip at the top of every page, and a heatmap shows a pinned machine's next four weeks.
+- A short tour introduces the features on your first visit.
 
 ### Added
 
@@ -354,6 +390,10 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [1.0.2] - 2026-11-06
 
+**Summary**
+
+- The extension now asks only for the permissions it needs: storage, your portal and the space's events calendar.
+
 ### Removed
 
 - Support for adding other Nexudus portals from the popup. It needed the
@@ -368,6 +408,10 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [1.0.1] - 2026-11-06
 
+**Summary**
+
+- First Chrome Web Store release, with a small display fix on workshop rows.
+
 First release published to the Chrome Web Store.
 
 ### Fixed
@@ -376,6 +420,10 @@ First release published to the Chrome Web Store.
   its own when the title and badge fill the row, where it read as a stray dot.
 
 ## [1.0.0] - 2026-11-05
+
+**Summary**
+
+- First release: the resources menu, pinnable machines, the pinned-resources overview with your own bookings, and optional Luma events.
 
 First release, published as **Members portal, you had one job**.
 

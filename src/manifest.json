@@ -46,6 +46,8 @@
         "lib/stats-view.js",
         "lib/weekgrid-view.js",
         "lib/tour.js",
+        "lib/release-notes.js",
+        "lib/release-notes-view.js",
         "content.js"
       ],
       "css": ["portal.css"],
@@ -54,7 +56,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["lib/config.js", "lib/url.js", "lib/keyboard-shortcuts.js", "page.js", "overview.html", "overview.css", "stats.css", "weekgrid.css"],
+      "resources": ["lib/config.js", "lib/url.js", "lib/keyboard-shortcuts.js", "page.js", "overview.html", "overview.css", "stats.css", "weekgrid.css", "release-notes.html"],
       "matches": ["https://members.motionlab.berlin/*"]
     }
   ]

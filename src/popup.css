@@ -210,11 +210,13 @@ body {
   color: var(--muted);
 }
 
-.tour-row {
+.tour-row,
+.notes-row {
   cursor: default;
 }
 
-.tour-replay {
+.tour-replay,
+.notes-open {
   flex: 0 0 auto;
   padding: 5px 10px;
   border: 1px solid var(--line);
@@ -227,7 +229,9 @@ body {
 }
 
 .tour-replay:hover,
-.tour-replay:focus-visible {
+.tour-replay:focus-visible,
+.notes-open:hover,
+.notes-open:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);

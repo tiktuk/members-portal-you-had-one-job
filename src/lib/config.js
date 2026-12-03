@@ -165,6 +165,21 @@
     },
 
     /**
+     * The release-notes page and the after-update "what's new" dialog. The
+     * data is generated from CHANGELOG.md into lib/release-notes.js; the
+     * background worker writes `notesRequest`/`notesFrom` when the extension
+     * updates, and the next portal visit shows the summaries of the versions
+     * since then, once.
+     */
+    releaseNotes: {
+      enabled: true,
+      /** Wait before the dialog opens, so it does not fight the page boot. */
+      whatsNewDelayMs: 1600,
+      /** At most this many version blocks in the dialog; the page has all. */
+      maxVersions: 3,
+    },
+
+    /**
      * Upcoming Luma events merged into the overview cards, mirroring the
      * Django app's `Space.luma_source`. A public Luma user (`usr-…`) or
      * calendar (`cal-…`) API ID, or any luma.com URL containing one.
@@ -200,6 +215,8 @@
       helpLabel: "Keyboard shortcuts",
       /** Label of the feature-tour row in the feature menu. */
       tourLabel: "Feature tour",
+      /** Label of the release-notes row in the feature menu. */
+      notesLabel: "What's new",
       /** Turn "Machines: 3D printing" into "3D printing" in the menu. */
       stripGroupPrefix: true,
       /** Hide types that have no resource groups. */
@@ -290,6 +307,10 @@
       refreshRequest: "onejob:refresh-request",
       /** Timestamp written by the popup's "Replay the pinning tour" button. */
       tourRequest: "onejob:tour-request",
+      /** Timestamp written by the background worker when the extension updates. */
+      notesRequest: "onejob:notes-request",
+      /** The version that update came from; decides which notes are new. */
+      notesFrom: "onejob:notes-from",
       /** Mirror of `settings` in the page's localStorage (read synchronously). */
       settingsCache: "onejob:settings-cache",
       /** sessionStorage marker for the pinned resource of the current tab. */

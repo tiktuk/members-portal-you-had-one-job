@@ -32,10 +32,20 @@
   const tourReplay = document.getElementById("tour-replay");
   const tourStatus = document.getElementById("tour-status");
   const overviewLink = document.getElementById("overview-link");
+  const versionLabel = document.getElementById("popup-version");
+  const notesOpen = document.getElementById("notes-open");
+  const notesHint = document.getElementById("notes-hint");
 
   init();
 
   async function init() {
+    const version = chrome.runtime.getManifest().version;
+    versionLabel.textContent = `v${version}`;
+    notesHint.textContent = `What changed in ${version} and earlier.`;
+    notesOpen.addEventListener("click", () => {
+      chrome.tabs.create({ url: chrome.runtime.getURL("release-notes.html") });
+    });
+
     const settings = { ...DEFAULTS, ...((await get(cfg.storageKeys.settings)) || {}) };
     navRowTitle.textContent = `${cfg.nav.label} in the main menu`;
     navRowHint.textContent = `Adds the “${cfg.nav.label}” menu with the extension’s features and every resource group. Pin resources to keep them at the top of the page.`;

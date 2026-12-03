@@ -58,6 +58,8 @@
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.1-2.4 3.7"></path><path d="M12 17h.01"></path></svg>';
   const TOUR_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><path d="m10 8 5 4-5 4z"></path></svg>';
+  const NOTES_ICON =
+    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M9 13h6"></path><path d="M9 17h6"></path></svg>';
   const PIN_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>';
   const PIN_FILLED_ICON =
@@ -77,6 +79,9 @@
     tourPending: false,
     tourRequested: false,
     tourTimer: 0,
+    /** Pending after-update "what's new" marker: { at, from } or null. */
+    notesUpdate: null,
+    notesTimer: 0,
     /** The pin made during the tour's pin step; the availability step follows it. */
     tourPinId: "",
     /** Fetch state of the single-resource availability grid. */
@@ -149,6 +154,11 @@
     if (resuming) scheduleTour();
     if (state.settings.navMenu !== false && cfg.nav.enabled) await refreshGroups();
     if (!resuming) scheduleTour();
+
+    if (hasExtensionApis) {
+      state.notesUpdate = await readNotesRequest();
+      scheduleWhatsNew();
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -475,6 +485,8 @@
             });
           } else if (item.kind === "help") {
             (activeOverlay?.view?.openHelp || portalHelp?.open)?.();
+          } else if (item.kind === "notes") {
+            openReleaseNotes();
           } else if (item.kind === "category") {
             if (setScope) {
               setScope({
@@ -595,6 +607,12 @@
       section: "Pages",
       name: "Help",
       subtitle: "Keyboard shortcuts and feature guide",
+    });
+    items.push({
+      kind: "notes",
+      section: "Pages",
+      name: cfg.nav.notesLabel || "What's new",
+      subtitle: "Release notes",
     });
     return items;
   }
@@ -1173,6 +1191,15 @@
     );
     support.appendChild(
       menuAction({
+        label: cfg.nav.notesLabel || "What's new",
+        icon: NOTES_ICON,
+        title: "Release notes — what changed in each version",
+        className: "onejob-menu-action-notes",
+        onSelect: () => openReleaseNotes(),
+      }),
+    );
+    support.appendChild(
+      menuAction({
         label: cfg.nav.tourLabel || "Feature tour",
         icon: TOUR_ICON,
         title: "Replay the feature tour",
@@ -1231,6 +1258,20 @@
     event.preventDefault();
     event.stopPropagation();
     items[next].focus();
+  }
+
+  /**
+   * The standalone release-notes page in a new tab. The content script cannot
+   * use chrome.tabs, so this is a plain window.open — which is why
+   * release-notes.html is in web_accessible_resources.
+   */
+  function openReleaseNotes() {
+    if (!hasExtensionApis) return;
+    try {
+      window.open(chrome.runtime.getURL("release-notes.html"), "_blank", "noopener");
+    } catch {
+      /* ignore */
+    }
   }
 
   function menuAction({ label, icon, hint = "", title = "", className = "", onSelect }) {
@@ -1625,6 +1666,67 @@
     // Consume it, so a replay requested while no portal tab was open runs once.
     await storageSet(cfg.storageKeys.tourRequest, 0);
     return true;
+  }
+
+  async function readNotesRequest() {
+    if (cfg.releaseNotes?.enabled === false) return null;
+    const requested = await storageGet(cfg.storageKeys.notesRequest);
+    if (!requested) return null;
+    const from = await storageGet(cfg.storageKeys.notesFrom);
+    return { at: requested, from: typeof from === "string" ? from : "" };
+  }
+
+  function clearNotesRequest() {
+    storageSet(cfg.storageKeys.notesRequest, 0);
+    storageSet(cfg.storageKeys.notesFrom, "");
+  }
+
+  function scheduleWhatsNew() {
+    if (!hasExtensionApis || cfg.releaseNotes?.enabled === false) return;
+    clearTimeout(state.notesTimer);
+    state.notesTimer = setTimeout(() => {
+      state.notesTimer = 0;
+      maybeShowWhatsNew();
+    }, Number(cfg.releaseNotes?.whatsNewDelayMs) || 1600);
+  }
+
+  /**
+   * The after-update "what's new" dialog, once per update. The marker is only
+   * consumed when the dialog really opens: a first visit belongs to the
+   * feature tour, so it stays in storage for the next one.
+   */
+  function maybeShowWhatsNew() {
+    if (!state.notesUpdate) return;
+    const R = globalThis.OneJobReleaseNotesView;
+    const data = globalThis.OneJobReleaseNotes;
+    if (!R || !Array.isArray(data?.releases) || !data.releases.length) {
+      clearNotesRequest();
+      state.notesUpdate = null;
+      return;
+    }
+    // A first visit belongs to the feature tour; the marker stays in storage
+    // for the next one. The tour needs the One Job menu, so with it switched
+    // off there is no tour to wait for.
+    const tourWillRun =
+      cfg.onboarding?.enabled &&
+      state.settings.navMenu !== false &&
+      cfg.nav.enabled &&
+      Number(state.settings.onboardingVersion || 0) < (Number(cfg.onboarding?.version) || 1);
+    if (tourWillRun || state.tour || state.tourPending || state.tourRequested) return;
+
+    const versions = R.releasesAfter(data.releases, state.notesUpdate.from).slice(
+      0,
+      Number(cfg.releaseNotes?.maxVersions) || 3,
+    );
+    const from = state.notesUpdate.from;
+    clearNotesRequest();
+    state.notesUpdate = null;
+    if (!versions.length) return;
+    R.openWhatsNew({
+      versions,
+      fromVersion: from,
+      notesUrl: chrome.runtime.getURL("release-notes.html"),
+    });
   }
 
   function scheduleTour() {

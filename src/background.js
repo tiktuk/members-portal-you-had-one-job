@@ -21,6 +21,26 @@ const L = OneJobLuma;
 const eventsCache = new Map();
 const descriptionsCache = new Map();
 
+/**
+ * An update leaves a marker for the next portal visit: the content script
+ * shows the "what's new" dialog with the summaries of every version since
+ * `previousVersion` and clears the marker. A fresh install writes nothing —
+ * the feature tour covers that case.
+ */
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason !== "update") return;
+  const version = chrome.runtime.getManifest().version;
+  if (!details.previousVersion || details.previousVersion === version) return;
+  try {
+    chrome.storage.local.set({
+      [cfg.storageKeys.notesRequest]: Date.now(),
+      [cfg.storageKeys.notesFrom]: details.previousVersion,
+    });
+  } catch {
+    /* storage unavailable: the notes are still in the menu. */
+  }
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== "string") return undefined;
 

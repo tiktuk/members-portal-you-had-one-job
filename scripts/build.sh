@@ -17,6 +17,7 @@ ZIP="$DIST/members-portal-you-had-one-job-$VERSION.zip"
 rm -rf "$DIST/chrome" "$DIST/safari" "$DIST"/*.zip
 mkdir -p "$DIST/chrome"
 cp -R "$SRC/." "$DIST/chrome/"
+find "$DIST/chrome" -name '.DS_Store' -delete
 (cd "$DIST/chrome" && zip -qr "$ZIP" .)
 echo "Chrome build:  $DIST/chrome"
 echo "Chrome zip:    $ZIP"

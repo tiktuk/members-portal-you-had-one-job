@@ -368,7 +368,7 @@ space's own booking API subdomain.
       `CHANGELOG.md` agree (`npm test`)
 - [x] Manifest name and description match this document, description ≤ 132 chars
 - [x] ZIP is built from `src/` only — no `.git/`, `node_modules/`, tests,
-      screenshots, README, CHANGELOG or this file (34 files, ~152 KB)
+      screenshots, README, CHANGELOG or this file (36 files, ~178 KB)
 - [x] No remote code, no `eval`, no obfuscation; every file is in the package
 - [x] Every permission and host permission justified above
 - [x] Privacy policy published and the URL loads

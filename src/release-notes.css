@@ -1,0 +1,150 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1c1f23;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --accent: #ff5b13;
+  --accent-soft: rgba(255, 91, 19, 0.09);
+  --card: #fafafa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181c;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --line: #2b2f36;
+    --accent-soft: rgba(255, 91, 19, 0.16);
+    --card: #1c1f24;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  max-width: 46rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.notes-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.notes-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.notes-header p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.notes-main {
+  padding-top: 8px;
+}
+
+.notes-empty {
+  color: var(--muted);
+}
+
+.notes-release {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.notes-release summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.notes-release summary::-webkit-details-marker {
+  display: none;
+}
+
+.notes-release summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-size: 12px;
+  transition: transform 0.12s ease;
+}
+
+.notes-release[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.notes-version {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.notes-date {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.notes-summary {
+  margin: 12px 0 4px;
+  padding: 12px 14px 12px 32px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.notes-summary li {
+  margin: 5px 0;
+}
+
+.notes-summary li::marker {
+  color: var(--accent);
+}
+
+.notes-section-title {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.notes-bullets {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.notes-bullets li {
+  margin: 6px 0;
+  color: var(--fg);
+}
+
+.notes-bullets li::marker {
+  color: var(--muted);
+}
+
+code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font: 0.85em ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+a {
+  color: var(--accent);
+}

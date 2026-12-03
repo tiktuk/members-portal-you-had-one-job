@@ -377,6 +377,84 @@ body > .onejob-keyboard-help {
   line-height: 1.4;
 }
 
+/* After-update "what's new" dialog ------------------------------------------ */
+
+.onejob-whatsnew-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+}
+
+.onejob-whatsnew-version {
+  margin: 0.9rem 0 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.onejob-whatsnew-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.onejob-whatsnew-list li {
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.onejob-whatsnew-list li::marker {
+  color: var(--bs-primary, #ff5b13);
+}
+
+.onejob-whatsnew-list code {
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.3rem;
+  background: var(--bs-secondary-bg, #e9ecef);
+  font: 0.82em ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.onejob-whatsnew-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.onejob-whatsnew-footer form {
+  margin: 0;
+}
+
+.onejob-whatsnew-more {
+  color: var(--bs-primary, #ff5b13);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.onejob-whatsnew-more:hover,
+.onejob-whatsnew-more:focus-visible {
+  text-decoration: underline;
+}
+
+.onejob-whatsnew-done {
+  padding: 0.35rem 0.95rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bs-primary, #ff5b13);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onejob-whatsnew-done:hover,
+.onejob-whatsnew-done:focus-visible {
+  filter: brightness(0.92);
+}
+
 /* Quick-open resource picker ------------------------------------------------ */
 
 .onejob-picker {
