@@ -55,8 +55,9 @@
 }
 
 .onejob-calendar-scope-heading {
-  display: grid;
-  gap: 0.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
   margin: 0.75rem 0 0.25rem;
   padding: 0.8rem 1rem;
   border: 1px solid var(--bs-primary-border-subtle, #ffbd9f);
@@ -67,6 +68,29 @@
     var(--bs-primary-bg-subtle, #ffdecf),
     var(--bs-body-bg, #fff) 76%
   );
+}
+
+.onejob-calendar-scope-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.2rem;
+  min-inline-size: 0;
+}
+
+.onejob-calendar-scope-image {
+  display: block;
+  flex: 0 0 auto;
+  inline-size: clamp(4rem, 10vw, 5.5rem);
+  block-size: clamp(4rem, 10vw, 5.5rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.6rem;
+  background: var(--bs-secondary-bg, #e9ecef);
+  object-fit: cover;
+}
+
+.onejob-calendar-scope-image[hidden] {
+  display: none;
 }
 
 .onejob-calendar-scope-kicker {

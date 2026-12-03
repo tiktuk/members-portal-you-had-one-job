@@ -63,8 +63,8 @@ It does eight things:
 5. **Calendar by default.** Bookings links open the calendar view instead of the
    list view. Picking *List* in the portal's own *View* dropdown still works and
    is remembered for the tab. The calendar header names the resource or
-   category currently in view; a multi-unit resource also notes its bookable
-   units there.
+   category currently in view; a single resource's image sits at the right,
+   and a multi-unit resource also notes its bookable units there.
 6. **Resource availability.** A single-resource calendar has a 28-day
    availability grid under the pins: the next 28 days, with each day a
    continuous 06:00–24:00 column. Bookings and workshop reservations are

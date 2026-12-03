@@ -67,6 +67,28 @@
     return `/${webAddress}/bookings/${type}/${view}${query ? `?${query}` : ""}`;
   }
 
+  function resourceImageUrl(resource, webAddress, { width = 176, height = 176 } = {}) {
+    if (!resource) return "";
+    const hasImage = resource.hasImage ?? resource.HasImage;
+    const gallery = resource.galleryImageIds || resource.GalleryImageIds;
+    const galleryIds = Array.isArray(gallery) ? gallery.map((id) => String(id)).filter(Boolean) : [];
+    const useGallery = hasImage === false && galleryIds.length > 0;
+    if (hasImage !== true && !useGallery) return "";
+
+    const id = useGallery ? galleryIds[0] : String(resource.id ?? resource.Id ?? "");
+    if (!id) return "";
+    const endpoint = useGallery ? "getgalleryimage" : "getimage";
+    const params = new URLSearchParams({
+      w: String(width),
+      h: String(height),
+      mode: "",
+      anchor: "middlecenter",
+    });
+    const updatedOn = resource.updatedOn || resource.UpdatedOn || resource.UpdatedOnUtc;
+    if (updatedOn) params.set("cache", String(updatedOn));
+    return `${apiBaseUrl(webAddress)}/en/publicresources/${endpoint}/${encodeURIComponent(id)}?${params.toString()}`;
+  }
+
   /** start/end currently in the URL, so switching group keeps the time range. */
   function currentRange(search) {
     try {
@@ -124,6 +146,7 @@
     webAddressFromLocation,
     apiBaseUrl,
     bookingHref,
+    resourceImageUrl,
     currentRange,
     currentGroup,
     currentPinnedResource,

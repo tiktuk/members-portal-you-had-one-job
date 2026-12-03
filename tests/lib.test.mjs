@@ -141,9 +141,25 @@ test("the explicit list choice is remembered for the tab", () => {
 
 const PAYLOAD = {
   Resources: [
-    { Id: 1415309496, Name: "OLSK Large CNC ", SystemResourceType: 10, GroupName: "Machines: CNC Machining" },
+    {
+      Id: 1415309496,
+      Name: "OLSK Large CNC ",
+      SystemResourceType: 10,
+      GroupName: "Machines: CNC Machining",
+      HasImage: true,
+      UpdatedOn: "2026-11-05T12:34:56",
+    },
     { Id: 1415309596, Name: "CNC Routermax 1325 Deluxe", SystemResourceType: 10, GroupName: "Machines: CNC Machining" },
-    { Id: 1415309571, Name: "Prusa - MK4", SystemResourceType: 10, GroupName: "Machines: 3D printing", Allocation: 3 },
+    {
+      Id: 1415309571,
+      Name: "Prusa - MK4",
+      SystemResourceType: 10,
+      GroupName: "Machines: 3D printing",
+      Allocation: 3,
+      HasImage: false,
+      GalleryImageIds: [8123],
+      UpdatedOnUtc: "2026-11-06T09:00:00Z",
+    },
     { Id: 1415309502, Name: "Outdoor Lab", SystemResourceType: 5, GroupName: "Labs: Outdoor Lab " },
     { Id: 1415299774, Name: "Meeting Room: BUS", SystemResourceType: 1, GroupName: "Meeting Rooms" },
     { Id: 1415299775, Name: "No group", SystemResourceType: 1, GroupName: "" },
@@ -175,6 +191,33 @@ test("resourceListFromPayload exposes individual resources", () => {
   assert.equal(resources[4].type, "meeting-rooms");
   assert.equal(resources[0].allocation, 1);
   assert.equal(resources[2].allocation, 3);
+  assert.equal(resources[0].hasImage, true);
+  assert.equal(resources[0].updatedOn, "2026-11-05T12:34:56");
+  assert.equal(resources[2].hasImage, false);
+  assert.deepEqual(resources[2].galleryImageIds, ["8123"]);
+  assert.equal(resources[2].updatedOn, "2026-11-06T09:00:00Z");
+});
+
+test("resourceImageUrl uses the portal's resource and gallery image endpoints", () => {
+  const { OneJobUrl } = loadLibs();
+  assert.equal(
+    OneJobUrl.resourceImageUrl(
+      { id: "1415309496", hasImage: true, updatedOn: "2026-11-05T12:34:56" },
+      "motionlabberlin",
+      { width: 176, height: 176 },
+    ),
+    "https://motionlabberlin.spaces.nexudus.com/en/publicresources/getimage/1415309496?w=176&h=176&mode=&anchor=middlecenter&cache=2026-11-05T12%3A34%3A56",
+  );
+  assert.equal(
+    OneJobUrl.resourceImageUrl(
+      { id: "1415309571", hasImage: false, galleryImageIds: ["8123"], updatedOn: "2026-11-06T09:00:00Z" },
+      "motionlabberlin",
+    ),
+    "https://motionlabberlin.spaces.nexudus.com/en/publicresources/getgalleryimage/8123?w=176&h=176&mode=&anchor=middlecenter&cache=2026-11-06T09%3A00%3A00Z",
+  );
+  assert.equal(OneJobUrl.resourceImageUrl({ id: "1", hasImage: false }, "motionlabberlin"), "");
+  assert.equal(OneJobUrl.resourceImageUrl({ id: "1" }, "motionlabberlin"), "");
+  assert.equal(OneJobUrl.resourceImageUrl(null, "motionlabberlin"), "");
 });
 
 test("linkedResourceIds follows links in both directions", () => {

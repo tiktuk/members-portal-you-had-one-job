@@ -39,7 +39,7 @@ FEATURES
 
 • Pinned resources overview — one card per pinned resource with its bookings and workshop reservations for the next 14 days, grouped by day. Open it from "Booking Overview" in the portal's main navigation, press Alt+O or O, or use the corner shortcut help. Each card links to that resource's calendar, and its × button unpins it.
 
-• Show all machines — from a pinned machine's calendar, Show all returns to the original category calendar. A heading above the pins strip names the machines or category currently shown.
+• Show all machines — from a pinned machine's calendar, Show all returns to the original category calendar. A heading above the pins strip names the machines or category currently shown, with a single resource's image at the right.
 
 • Book the gap — hover a booking or a workshop reservation in the overview and a small + appears before and after its title, only where the resource is actually free. The left one books the resource for a slot that ends when that booking starts, the right one for a slot that starts when it ends; set a duration in hours and minutes or edit the free start/end time, and the other value updates automatically (one-minute precision unless Nexudus sets a resource interval). The dialog shows exact times, the member it books for and the price before you confirm. A paid slot opens the portal's payment page, and a slot the portal refuses says why and offers its booking form instead.
 
@@ -55,7 +55,7 @@ FEATURES
 
 • Resource availability — a single-resource calendar shows a 28-day availability grid under the pins: the next 28 days, each day a continuous 06:00–24:00 column. Bookings and workshop reservations appear as blocks at their exact start and end times, so blank space is free time without decoding a colour scale, and a line above the grid names the next free slot of at least half an hour. The elapsed part of today is muted, with a line at the current time. Green is your own booking, orange hatching a workshop reservation, and a thin black strip marks one of the space's Luma events without making the machine busy. On a multi-unit resource bookings take capacity lanes and a time is treated as unavailable only once every unit is booked, while a workshop reservation uses every unit and fills the column; bookings linked from another resource count as occupied. Tooltips use Caro Week View's wording, including the booker and Luma event names. Click a day column to open that week's calendar, with the week in view tinted in the grid; the toolbar popup's "Resource availability" toggle hides the grid and "Luma events in availability grid" hides the strips.
 
-• Calendar by default — booking links open the calendar view instead of the list. Picking "List" in the portal's own View dropdown still works and is remembered for the tab. The calendar header names the resource or category in view and notes when a resource has several bookable units.
+• Calendar by default — booking links open the calendar view instead of the list. Picking "List" in the portal's own View dropdown still works and is remembered for the tab. The calendar header names the resource or category in view, shows a single resource's image at the right, and notes when a resource has several bookable units.
 
 • No location prompt — the portal asks for your browser location on every page load. The extension stops that prompt. It never reads or stores your location, and the toolbar popup has a toggle to bring the prompt back.
 
@@ -160,7 +160,7 @@ rejection reason.
 
 ```
 storage: keeps pins, the nine popup toggles (including machine colours and the single-key shortcuts preference), a cached resource list, the portal session and cached booking times for the statistics screen on their device. Local only; nothing synced or sent.
-https://motionlabberlin.spaces.nexudus.com/*: reads the resource list and booking JSON for the portal the member is signed in to, to build the Resources menu, the overview cards and the resource statistics, and to create or cancel the booking the member confirms in the overview or Caro Week View. JSON only, no HTML.
+https://motionlabberlin.spaces.nexudus.com/*: reads the resource list, public resource images and booking JSON for the portal the member is signed in to, to build the Resources menu, calendar header, overview cards and resource statistics, and to create or cancel the booking the member confirms in the overview or Caro Week View. JSON and images only, no HTML.
 https://api.luma.com/*: reads the space's public upcoming events for the overview. No account, no user data, no writes.
 content script on members.motionlab.berlin: the only site the extension runs on.
 web_accessible_resources https://members.motionlab.berlin/*: the page script, overview page and statistics stylesheet must load into that portal page.
@@ -188,7 +188,7 @@ to the member's own portal and the space's public event calendar.
 | Location | No | No | The extension never reads the location. It suppresses the portal's own location prompt; the toggle in the popup restores it. | No |
 | Web history | No | No | No history API is used. The extension runs on one portal and reads nothing else. | No |
 | User activity | Yes | To the member's own portal only | The member's own bookings are read to fill the My bookings card, and booking times for published resources are read to build the statistics screen. Those times are cached locally (resource id, start and end; no member names). A booking is created only when the member confirms one in the overview. Not transmitted anywhere else. | No |
-| Website content | Yes | No | The portal's own navigation labels and URL are read to build the Resources menu and keep the calendar view. Public resource metadata (type, group, name and bookable capacity) is cached on the device so the menu and availability grid open instantly. | No |
+| Website content | Yes | No | The portal's own navigation labels and URL are read to build the Resources menu and keep the calendar view. Public resource metadata (type, group, name, bookable capacity and image metadata) is cached on the device so the menu, calendar header and availability grid open instantly. | No |
 
 ### Data Use Certification
 

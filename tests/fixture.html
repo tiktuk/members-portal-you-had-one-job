@@ -164,6 +164,10 @@
           { Id: 1415299774, Name: "Meeting Room: BUS", SystemResourceType: 1, GroupName: "Meeting Rooms" },
         ],
       };
+      for (const resource of window.__fixturePayload.Resources) {
+        resource.HasImage = true;
+        resource.UpdatedOn = "2026-11-01T00:00:00";
+      }
 
       // Set onboardingVersion to 0 (or delete it) to watch the first-run tour.
       const settings = { calendarDefault: true, navMenu: true, weekGrid: true, machineColors: true, lumaEvents: true, geoBlockPrompt: true, dayGrid: !fixtureNoHeatmap, onboardingVersion: fixtureTour ? 0 : 2 };

@@ -209,7 +209,7 @@
       /** Resource groups change rarely; six hours keeps the menu instant. */
       groupsTtlMs: 6 * 60 * 60 * 1000,
       /** Bump to invalidate cached payloads after changing their shape. */
-      groupsVersion: 4,
+      groupsVersion: 5,
       /** Shape of the statistics cache; bump when its records change. */
       statsVersion: 1,
     },

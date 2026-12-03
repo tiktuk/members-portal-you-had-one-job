@@ -13,6 +13,7 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 - The single-resource calendar header notes when a resource has several
   bookable units (for example, `3 bookable units`).
+- The single-resource calendar header shows the resource's image at the right.
 
 ### Changed
 

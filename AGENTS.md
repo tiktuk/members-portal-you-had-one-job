@@ -73,9 +73,10 @@ dashboard's notes field and, if they need to live on disk, into
   `lib/weekgrid-view.js` and `lib/tour.js` **before** `content.js` (classic
   scripts, shared via `globalThis`).
 - `src/lib/config.js` — all tunables (labels, API host, type slugs, cache TTL).
-- `src/lib/url.js` — booking URL parsing/rewriting; used by both worlds.
+- `src/lib/url.js` — booking URL parsing/rewriting and resource image URLs;
+  used by both worlds.
 - `src/lib/groups.js` — API payload → menu model (grouping, ordering, labels,
-  resource allocations).
+  resource allocations and image metadata).
 - `src/lib/resource-picker.js` — fuzzy-search picker UI; the host supplies items
   and handlers, with Pin/Unpin as a footer action outside listbox options.
 - `src/lib/overview.js` — bookings/events/Luma payloads → pinned-overview model
@@ -199,8 +200,12 @@ dashboard's notes field and, if they need to live on disk, into
   default `config.geo.blockPrompt`); `page.js` keeps the original
   `Navigator.prototype` descriptor so turning it off restores the real API.
 - Resource groups come from `GET https://<webAddress>.spaces.nexudus.com/api/public/resources/published/details`
-  (`{ Resources: [{ SystemResourceType, GroupName, ... }] }`), authorised with
-  the `AUTH_TOKEN` cookie the portal itself sets (readable JS cookie).
+  (`{ Resources: [{ SystemResourceType, GroupName, HasImage, GalleryImageIds,
+  UpdatedOn, ... }] }`), authorised with the `AUTH_TOKEN` cookie the portal
+  itself sets (readable JS cookie). The portal's image endpoints are
+  `/en/publicresources/getimage/<id>` and, when `HasImage` is false but
+  `GalleryImageIds` is not empty, `/en/publicresources/getgalleryimage/<galleryId>`;
+  both take `w`, `h`, `mode`, `anchor=middlecenter` and a `cache` timestamp.
 - `SystemResourceType` → slug mapping mirrors the portal's own table (10 =
   machines, 5 = labs, 1 = meeting-rooms, 4 = event-spaces, …); keep
   `config.resourceTypeSlugs` in sync.
@@ -268,7 +273,9 @@ dashboard's notes field and, if they need to live on disk, into
 - On a type/category or pinned single-resource calendar, the wrapper shows a
   `.onejob-calendar-scope-heading` above the pins strip with the category or
   resource name. A single resource with `allocation > 1` appends
-  `N bookable units` to its detail line. It is omitted on `/all`.
+  `N bookable units` to its detail line, and a resource with image metadata
+  shows its picture at the right (`OneJobUrl.resourceImageUrl`; hidden again
+  if the image request fails). It is omitted on `/all`.
 - Where the strip is mounted depends on `<main>`'s own display
   (`mountPinsBar()`): booking pages have a plain block `<main>` and the strip is
   its first child, but the personal pages (`/user/dashboard/*`) render
@@ -288,10 +295,11 @@ dashboard's notes field and, if they need to live on disk, into
   clicks are no-ops; `page.js` intercepts them in the capture phase and shifts
   the URL's `start`/`end` by the visible day count (7 for week, 1 for day),
   then dispatches `popstate` because React Router ignores raw `pushState`.
-- `cache.groupsVersion` is 4 (v2/v3 caches are still used as a fallback while the
-  resource list is fetched). v4 added each resource's `Allocation` to the cached
-  list so the availability grid can tell partial use of a multi-unit resource
-  from a fully booked one.
+- `cache.groupsVersion` is 5 (v2/v3/v4 caches are still used as a fallback while
+  the resource list is fetched). v4 added each resource's `Allocation` to the
+  cached list so the availability grid can tell partial use of a multi-unit
+  resource from a fully booked one; v5 added `HasImage`, `GalleryImageIds` and
+  the update timestamp for the calendar header image.
 
 ## Pinned resources overview
 

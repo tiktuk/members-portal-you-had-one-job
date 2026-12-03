@@ -2217,13 +2217,27 @@
     if (!heading) {
       heading = document.createElement("header");
       heading.className = "onejob-calendar-scope-heading";
+      const copyWrap = document.createElement("div");
+      copyWrap.className = "onejob-calendar-scope-copy";
       const kicker = document.createElement("span");
       kicker.className = "onejob-calendar-scope-kicker";
       const title = document.createElement(document.querySelector("main h1") ? "h2" : "h1");
       title.className = "onejob-calendar-scope-title";
       const detail = document.createElement("p");
       detail.className = "onejob-calendar-scope-detail";
-      heading.append(kicker, title, detail);
+      copyWrap.append(kicker, title, detail);
+      const image = document.createElement("img");
+      image.className = "onejob-calendar-scope-image";
+      image.alt = "";
+      image.width = 176;
+      image.height = 176;
+      image.decoding = "async";
+      image.hidden = true;
+      image.addEventListener("error", () => {
+        image.dataset.failedUrl = image.getAttribute("src") || "";
+        image.hidden = true;
+      });
+      heading.append(copyWrap, image);
       wrap.prepend(heading);
     }
 
@@ -2235,6 +2249,21 @@
     if (title.textContent !== copy.title) title.textContent = copy.title;
     if (detail.textContent !== copy.detail) detail.textContent = copy.detail;
     detail.hidden = !copy.detail;
+
+    const image = heading.querySelector(".onejob-calendar-scope-image");
+    const resource = scope.resourceId ? findResource(scope.resourceId) : null;
+    const webAddress = U.webAddressFromLocation(location.pathname) || cfg.portal.webAddress;
+    const imageUrl = scope.resourceId
+      ? U.resourceImageUrl(resource, webAddress, { width: 176, height: 176 })
+      : "";
+    if (!imageUrl) {
+      image.hidden = true;
+      image.removeAttribute("src");
+      delete image.dataset.failedUrl;
+    } else {
+      if (image.getAttribute("src") !== imageUrl) image.src = imageUrl;
+      image.hidden = image.dataset.failedUrl === imageUrl;
+    }
   }
 
   function calendarScopeHeading(scope) {
@@ -3400,7 +3429,7 @@
     // v2 caches only had groups; keep using them while the resource list is
     // fetched so the menu does not go blank after an upgrade.
     const cached =
-      stored && [cfg.cache.groupsVersion, 2, 3].includes(stored.version) ? stored : null;
+      stored && [cfg.cache.groupsVersion, 2, 3, 4].includes(stored.version) ? stored : null;
     if (cached) {
       state.groups = cached;
       state.groupsVersion += 1;

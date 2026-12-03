@@ -23,8 +23,9 @@ goes to your own portal.
   in the toolbar popup, including whether related machines are coloured in the
   Caro Week View and whether single-key shortcuts are enabled.
 - **Resource groups and bookings.** The extension reads the portal's resource
-  list (type, group, name and bookable capacity) to build the Resources menu,
-  and booking records to fill the overview cards and Caro Week View. Booking
+  list (type, group, name, bookable capacity and public image metadata) to
+  build the Resources menu and calendar header, and booking records to fill
+  the overview cards and Caro Week View. Booking
   records include the name of the member who booked a shared resource, which
   the portal already shows you on its own calendar.
 - **Resource statistics.** Booking times for the resources published in the
@@ -58,8 +59,9 @@ Everything stays on your device, in the extension's own local storage:
 
 - Pins and settings, including the week-view machine-colours preference and
   the single-key shortcuts preference (one local boolean).
-- A cached copy of the resource groups and their public capacity, so the
-  Resources menu and availability grid open instantly.
+- A cached copy of the resource groups and their public capacity and image
+  metadata, so the Resources menu, calendar header and availability grid open
+  instantly.
 - The portal session, so the overview page works without reopening the portal.
 - A cached copy of the booking times used by the statistics screen (resource id,
   start and end; no member names), so it opens instantly. The current month is
@@ -73,8 +75,8 @@ extension deletes it.
 Only requests to services you already use:
 
 - **Your members portal** (your space's Nexudus address), with your own session,
-  to read the resource list and your bookings and, when you confirm one in the
-  overview, to create or cancel that booking.
+  to read the resource list, public resource images and your bookings and,
+  when you confirm one in the overview, to create or cancel that booking.
 - **The space's public events calendar** (Luma's public API), to list upcoming
   events in the overview and mark them on the calendar availability grid. Only public
   event data is requested; nothing about you is sent. This can be turned off

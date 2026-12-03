@@ -42,13 +42,20 @@
       const slug = slugForType(resource.SystemResourceType);
       if (!id || !slug) continue;
       const allocation = Number(resource.Allocation);
-      result.push({
+      const item = {
         id,
         name: String(resource.Name ?? "").trim(),
         group: String(resource.GroupName ?? ""),
         type: slug,
         allocation: Number.isFinite(allocation) && allocation > 0 ? Math.floor(allocation) : 1,
-      });
+      };
+      if (typeof resource.HasImage === "boolean") item.hasImage = resource.HasImage;
+      const updatedOn = resource.UpdatedOn || resource.UpdatedOnUtc;
+      if (updatedOn) item.updatedOn = String(updatedOn);
+      if (Array.isArray(resource.GalleryImageIds) && resource.GalleryImageIds.length) {
+        item.galleryImageIds = resource.GalleryImageIds.map((imageId) => String(imageId)).filter(Boolean);
+      }
+      result.push(item);
     }
     return result;
   }
