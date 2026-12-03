@@ -13,9 +13,11 @@
     singleKeyShortcuts: cfg.keyboardShortcuts?.enabled !== false,
     lumaEvents: cfg.luma?.enabled !== false,
     geoBlockPrompt: cfg.geo?.blockPrompt !== false,
+    portalCalendar: true,
   };
 
   const calendarToggle = document.getElementById("calendar-default");
+  const portalCalendarToggle = document.getElementById("portal-calendar");
   const dayGridToggle = document.getElementById("day-grid");
   const dayGridEventsToggle = document.getElementById("day-grid-events");
   const weekGridToggle = document.getElementById("week-grid");
@@ -50,6 +52,7 @@
     navRowTitle.textContent = `${cfg.nav.label} in the main menu`;
     navRowHint.textContent = `Adds the “${cfg.nav.label}” menu with the extension’s features and every resource group. Pin resources to keep them at the top of the page.`;
     calendarToggle.checked = settings.calendarDefault !== false;
+    portalCalendarToggle.checked = settings.portalCalendar !== false;
     dayGridToggle.checked = settings.dayGrid !== false;
     dayGridEventsToggle.checked = settings.dayGridEvents !== false;
     weekGridToggle.checked = settings.weekGrid !== false;
@@ -61,6 +64,9 @@
 
     calendarToggle.addEventListener("change", () =>
       saveSettings({ calendarDefault: calendarToggle.checked }),
+    );
+    portalCalendarToggle.addEventListener("change", () =>
+      saveSettings({ portalCalendar: portalCalendarToggle.checked }),
     );
     dayGridToggle.addEventListener("change", () =>
       saveSettings({ dayGrid: dayGridToggle.checked }),

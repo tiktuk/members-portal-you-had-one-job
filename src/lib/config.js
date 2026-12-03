@@ -154,6 +154,7 @@
        */
       settings: [
         { key: "calendarDefault", label: "Calendar as default view" },
+        { key: "portalCalendar", label: "Portal calendar" },
         { key: "dayGrid", label: "Resource availability" },
         { key: "dayGridEvents", label: "Luma events in availability grid" },
         { key: "machineColors", label: "Machine colours in Caro Week View" },

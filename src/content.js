@@ -37,6 +37,7 @@
     machineColors: cfg.weekGrid?.machineColors !== false,
     singleKeyShortcuts: cfg.keyboardShortcuts?.enabled !== false,
     geoBlockPrompt: cfg.geo?.blockPrompt !== false,
+    portalCalendar: true,
     /** `cfg.onboarding.version` once the pinning tour has been shown. */
     onboardingVersion: 0,
   };
@@ -126,6 +127,11 @@
     }
   }
 
+  // The portal calendar stays out of the way from the first paint when the
+  // member hides it; the style rule below is re-evaluated once the stored
+  // settings arrive.
+  applyPortalCalendarVisibility();
+
   // 2. Page-world helper (handles pushState/replaceState afterwards).
   injectPageScript(state.settings);
 
@@ -136,6 +142,7 @@
     if (hasExtensionApis) {
       state.settings = await loadSettings();
       writeCachedSettings(state.settings);
+      applyPortalCalendarVisibility();
       // The page script boots from the (possibly older) cached settings; hand it
       // the stored ones before the portal's bundle runs.
       notifyPage(state.settings);
@@ -239,6 +246,7 @@
   }
 
   function ensureNav() {
+    applyPortalCalendarVisibility();
     ensureKeyboardHelp();
     ensurePinsBar();
     ensureDayGrid();
@@ -3734,6 +3742,76 @@
    * Settings + storage
    * ------------------------------------------------------------------ */
 
+  /**
+   * Hides the portal's own FullCalendar when the member turns the popup's
+   * "Portal calendar" switch off. `.fc` only exists on the bookings calendar,
+   * and the extension's availability grid and week view keep working because
+   * they live in their own shadow roots and markup.
+   *
+   * The calendar is more than `.fc`. On the portal, `<main>` holds one
+   * classless wrapper div whose children are the menu (a div around
+   * `header.fixed-header` — the member keeps that), the filter toolbar (type,
+   * book from/until, the filters and the View menu) and the `<section>` with
+   * the calendar: the portal's own header row (week range, prev/next) and
+   * the card that a bare `.fc` rule leaves behind as a dark empty block.
+   * The rules below therefore hide the section and its immediate previous
+   * sibling rather than anything by class name. `display: none` keeps the
+   * nodes in the DOM, so React never notices, the strips keep their anchors,
+   * `.fc-timegrid-col` is still countable for the `,` `.` week stepping and
+   * the XHR filtering in page.js is untouched.
+   */
+  function applyPortalCalendarVisibility() {
+    const id = "onejob-portal-calendar-style";
+    let style = document.getElementById(id);
+    const root = document.head || document.documentElement;
+    if (!style && root) {
+      style = document.createElement("style");
+      style.id = id;
+      // Both rules are gated on the <html> class, so the style can stay in
+      // the head permanently; the class below carries the state.
+      style.textContent =
+        // The calendar grid itself, wherever it is.
+        "html.onejob-no-portal-calendar .fc{display:none!important}" +
+        // The section around it: the portal's own calendar header (the date
+        // range and the prev/next buttons) and the card whose dark empty
+        // block a bare .fc rule leaves behind.
+        "html.onejob-no-portal-calendar section:has(.fc){display:none!important}" +
+        // The toolbar in front of the section (type, book from/until, the
+        // filters and the View menu). CSS forbids a nested :has(), so it
+        // cannot be selected as the sibling in front of section:has(.fc);
+        // the marker class below is added in JS instead.
+        "html.onejob-no-portal-calendar .onejob-portal-calendar-toolbar{display:none!important}";
+      root.appendChild(style);
+    }
+    if (!style && !root) {
+      // document_start can run before even <html> exists; try again once
+      // the parser has produced a head. The calendar renders much later.
+      document.addEventListener("DOMContentLoaded", () => applyPortalCalendarVisibility(), { once: true });
+      return;
+    }
+    // Scope to bookings routes: the class is re-evaluated on every ensure
+    // pass, so SPA navigation away from the calendar restores the page even
+    // if another portal screen ever embeds a FullCalendar of its own.
+    const hide = state.settings.portalCalendar === false && Boolean(U.parseBookingPath(location.pathname));
+    document.documentElement?.classList.toggle("onejob-no-portal-calendar", hide);
+
+    // Mark the calendar toolbar — the section's immediate previous sibling
+    // inside the wrapper that also holds the header/menu div, which must
+    // stay — so the style above can hide it. Re-runs every ensure pass, so a
+    // React re-render that replaces the node is corrected within a beat.
+    const section = document.querySelector(".fc")?.closest("section");
+    const toolbar =
+      section?.previousElementSibling &&
+      !section.previousElementSibling.querySelector("header, nav") &&
+      !(section.previousElementSibling.id || "").startsWith("onejob")
+        ? section.previousElementSibling
+        : null;
+    document.querySelectorAll(".onejob-portal-calendar-toolbar").forEach((el) => {
+      if (el !== toolbar) el.classList.remove("onejob-portal-calendar-toolbar");
+    });
+    toolbar?.classList.add("onejob-portal-calendar-toolbar");
+  }
+
   function readCachedSettings() {
     try {
       const raw = localStorage.getItem(cfg.storageKeys.settingsCache);
@@ -3811,6 +3889,7 @@
       state.settings = { ...DEFAULT_SETTINGS, ...(changes[cfg.storageKeys.settings].newValue || {}) };
       writeCachedSettings(state.settings);
       notifyPage(state.settings);
+      applyPortalCalendarVisibility();
       state.signature = "";
       scheduleEnsure();
       if (state.settings.navMenu !== false && !state.groups) refreshGroups();

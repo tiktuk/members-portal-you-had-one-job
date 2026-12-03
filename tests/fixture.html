@@ -94,32 +94,52 @@
       </div>
     </nav>
 
+    <!-- Mirrors the real portal: <main> holds one classless wrapper whose
+         children are the menu (a div around a fixed header), the filter
+         toolbar and the <section> the calendar lives in. The Portal calendar
+         switch relies on that shape. -->
     <main class="container py-4">
-      <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
         <div>
-          <label class="form-label">Book from/until</label>
-          <div class="text-muted small">fixture page — see the bar below for URL changes</div>
+          <header class="header-solid fixed-header">fixture menu stand-in — must survive the Portal calendar switch</header>
         </div>
-        <div class="d-flex gap-3 align-items-center">
-          <div class="dropdown">
-            <button
-              class="btn btn-link text-body dropdown-toggle"
-              id="resourceViewDropdown"
-              data-bs-toggle="dropdown"
-              aria-expanded="false"
-            >
-              View
-            </button>
-            <ul class="dropdown-menu" aria-labelledby="resourceViewDropdown">
-              <li><a class="dropdown-item" href="/motionlabberlin/bookings/machines/list">List</a></li>
-              <li><a class="dropdown-item" href="/motionlabberlin/bookings/machines/calendar">Calendar</a></li>
-            </ul>
+        <div class="pt-0">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <label class="form-label">Book from/until</label>
+              <div class="text-muted small">fixture page — see the bar below for URL changes</div>
+            </div>
+            <div class="d-flex gap-3 align-items-center">
+              <div class="dropdown">
+                <button
+                  class="btn btn-link text-body dropdown-toggle"
+                  id="resourceViewDropdown"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                >
+                  View
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="resourceViewDropdown">
+                  <li><a class="dropdown-item" href="/motionlabberlin/bookings/machines/list">List</a></li>
+                  <li><a class="dropdown-item" href="/motionlabberlin/bookings/machines/calendar">Calendar</a></li>
+                </ul>
+              </div>
+              <button class="btn btn-link text-body" type="button">Resources</button>
+            </div>
           </div>
-          <button class="btn btn-link text-body" type="button">Resources</button>
         </div>
+        <section class="pt-0 mt-7">
+          <div class="calendar-container container">
+            <div class="d-flex justify-content-between align-items-center">
+              <h4>fixture week header</h4>
+            </div>
+            <div class="border card p-4 text-muted">
+              Bookings content would render here.
+              <div class="fc fc-timegrid">fixture FullCalendar stand-in</div>
+            </div>
+          </div>
+        </section>
       </div>
-
-      <div class="card p-4 text-muted">Bookings content would render here.</div>
     </main>
 
     <div class="fixture-bar" id="fixture-bar"></div>
@@ -133,6 +153,9 @@
       // `?onejob-resource=<id>` opens the single-resource view, so the day grid
       // can be checked without walking the menu first.
       const fixtureResource = new URLSearchParams(location.search).get("onejob-resource");
+      // `?nocalendar=1` turns the popup's Portal calendar switch off, so the
+      // portal chrome around the calendar disappears like on the real portal.
+      const fixtureNoCalendar = new URLSearchParams(location.search).has("nocalendar");
       // `?notes=<version>` pretends the extension just updated from that
       // version, so the what's-new dialog opens after the boot delay.
       const fixtureNotes = new URLSearchParams(location.search).get("notes");
@@ -173,7 +196,7 @@
       }
 
       // Set onboardingVersion to 0 (or delete it) to watch the first-run tour.
-      const settings = { calendarDefault: true, navMenu: true, weekGrid: true, machineColors: true, lumaEvents: true, geoBlockPrompt: true, dayGrid: !fixtureNoHeatmap, onboardingVersion: fixtureTour ? 0 : 2 };
+      const settings = { calendarDefault: true, navMenu: true, weekGrid: true, machineColors: true, lumaEvents: true, geoBlockPrompt: true, dayGrid: !fixtureNoHeatmap, portalCalendar: !fixtureNoCalendar, onboardingVersion: fixtureTour ? 0 : 2 };
       const store = {
         "onejob:settings": settings,
         "onejob:pins": [],

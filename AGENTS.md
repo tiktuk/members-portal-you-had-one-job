@@ -1173,6 +1173,23 @@ dashboard's notes field and, if they need to live on disk, into
 
 ## Gotchas
 
+- The popup's **Portal calendar** switch (`settings.portalCalendar`, default
+  on) hides the portal's own calendar chrome on bookings routes:
+  `applyPortalCalendarVisibility()` keeps one static `<style>` in the head and
+  toggles the `onejob-no-portal-calendar` class on `<html>` (re-evaluated in
+  every `ensureNav()` pass, since SPA navigation does not reload). The portal's
+  bookings page nests everything in one classless wrapper inside `<main>`:
+  its children are the menu (a div around `header.fixed-header` — it must
+  stay), the filter toolbar (type, book from/until, filters, View) and the
+  `<section>` with the calendar header (week range, prev/next) and the card
+  that a bare `.fc` rule leaves behind as a dark empty block. The rules hide
+  `.fc`, `section:has(.fc)` and `.onejob-portal-calendar-toolbar`; the toolbar
+  cannot be selected in CSS (it would need a nested `:has()`, which the spec
+  forbids), so the ensure pass marks the section's previous sibling in JS —
+  never an element containing `header`/`nav` or an `onejob`-id element. All
+  hiding is `display: none`, never removal, so React never notices, hidden
+  `.fc-timegrid-col` nodes stay countable for `page.js`'s `,` `.` week
+  stepping, and the strips keep their anchors.
 - The initial rewrite must be synchronous in `content.js` (`document_start`,
   before the SPA reads the URL). `page.js` covers everything after boot.
 - Settings are mirrored into the page's `localStorage` (`onejob:settings-cache`)

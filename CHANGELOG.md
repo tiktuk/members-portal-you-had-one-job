@@ -18,6 +18,13 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ### Added
 
+- The toolbar popup gains a **Portal calendar** switch that hides the portal's
+  own calendar on booking pages: the FullCalendar grid along with its header,
+  the week navigation, the type title, the book from/until and filter toolbar
+  and the View menu — everything in the content area except the pins strip,
+  the availability grid and the extension's own calendar header. Everything is
+  only hidden, never removed, so the portal's React app never notices and
+  turning the switch back on restores it.
 - The single-resource calendar header notes when a resource has several
   bookable units (for example, `3 bookable units`).
 - The single-resource calendar header shows the resource's image at the right.
