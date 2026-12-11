@@ -459,3 +459,24 @@ test("shared tooltip text names the resource, time, person and Luma event", () =
 test("weekTitle names the first and last day", () => {
   assert.equal(W.weekTitle(new Date(2026, 0, 5)), "5 Jan – 11 Jan");
 });
+
+test("Yannik Kiosk View transposes the shared week-grid renderer instead of duplicating it", () => {
+  const viewSource = readFileSync(join(src, "lib/weekgrid-view.js"), "utf8");
+  const styles = readFileSync(join(src, "weekgrid.css"), "utf8");
+  const config = readFileSync(join(src, "lib/config.js"), "utf8");
+  const portalStyles = readFileSync(join(src, "portal.css"), "utf8");
+
+  assert.equal((viewSource.match(/\bW\.weekGrid\(/g) || []).length, 1);
+  assert.match(viewSource, /horizontalGrid\(days, model, colors\)/);
+  assert.match(viewSource, /resourceCell\(day, column, colors, "wg-col wg-hcell"\)/);
+  assert.match(viewSource, /dataset\.layoutMode = choice\.id/);
+  assert.match(viewSource, /shortcut: "v"/);
+  assert.match(viewSource, /shortcut: "y"/);
+  assert.match(viewSource, /weekGridLayout: next/);
+  assert.match(viewSource, /state\.requestedLayout = normalizeLayoutMode\(options\.layout\)/);
+  assert.match(viewSource, /weekGridLayout: requestedLayout/);
+  assert.match(styles, /\.wg-scroll\.is-horizontal \.wg-block/);
+  assert.match(config, /horizontalLabel: "Yannik Kiosk View"/);
+  assert.match(config, /horizontalShortLabel: "Yannik"/);
+  assert.match(portalStyles, /\.onejob-overview-overlay\[data-kind="week"\] \{\n    align-items: flex-start;/);
+});

@@ -115,17 +115,24 @@
 
     /**
      * The category week view: every resource of a menu group (or of the
-     * calendar on screen) side by side, seven days across with one narrow
-     * column per resource inside each day. The hour window grows to include any
-     * booking outside `hourFrom`–`hourTo`. Luma events follow the overview's
-     * "Luma events" switch.
+     * calendar on screen) side by side. The Caro layout has seven days across
+     * with one narrow column per resource inside each day on a vertical hour
+     * axis; the Yannik Kiosk layout transposes that grid so time runs horizontally.
+     * The hour window grows to include any booking outside
+     * `hourFrom`–`hourTo`. Luma events follow the overview's "Luma events"
+     * switch.
      */
     weekGrid: {
       /** Default for the popup's "Caro Week View" toggle. */
       enabled: true,
       /** Default for the popup's related-machine colours setting. */
       machineColors: true,
+      /** Default time-axis layout; the view's layout switch stores the choice. */
+      layout: "vertical",
       label: "Caro Week View",
+      horizontalLabel: "Yannik Kiosk View",
+      verticalShortLabel: "Caro",
+      horizontalShortLabel: "Yannik",
       /** Label of the group's row in the Resources submenu. */
       menuLabel: "Caro Week View",
       /** Label of the button above the calendar. */

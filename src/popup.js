@@ -14,6 +14,7 @@
     lumaEvents: cfg.luma?.enabled !== false,
     geoBlockPrompt: cfg.geo?.blockPrompt !== false,
     portalCalendar: true,
+    weekGridLayout: cfg.weekGrid?.layout || "vertical",
   };
 
   const calendarToggle = document.getElementById("calendar-default");

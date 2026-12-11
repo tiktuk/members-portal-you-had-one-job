@@ -11,14 +11,25 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 **Summary**
 
-- The portal menu is now **One Job**: Booking Overview, quick pick, Caro Week View, statistics, keyboard help and the feature tour in one place, with the resource browser inside it.
+- The portal menu is now **One Job**: Booking Overview, quick pick, Caro Week View, Yannik Kiosk View, statistics, keyboard help and the feature tour in one place, with the resource browser inside it.
 - The pinned-resource heatmap grew into a true availability grid: exact busy blocks over the next four weeks, free time at a glance and the next free slot named.
 - Release notes inside the extension: the main changes pop up after an update, and the One Job menu links to the full notes.
 - Calendar headers now name and picture the machine or category you are looking at.
 - CNC machining calendar headers link directly to the MotionLab feeds and speeds calculator.
+- Caro Week View now transposes into the horizontal **Yannik Kiosk View**: days and machines run down the page while time runs left to right, with the same booking tools; **C** and **Y** open the vertical or horizontal layout directly.
 
 ### Added
 
+- **Yannik Kiosk View**, a horizontal layout for the category week grid. The
+  header's layout switch (or `v`/`y`) transposes the same model: days and
+  resource lanes run downwards while time runs left to right. The choice is
+  remembered in the week-view settings, and click/keyboard booking, capacity
+  lanes, machine colours, workshop reservations, Luma bands, day/week
+  navigation and the current-time line work in both orientations because both
+  renderers share the same model, slot logic, cell builder and dialogs. **C**
+  and the Caro menu row open or select the vertical layout; **Y** and the
+  Yannik Kiosk menu row open or select the horizontal one, switching an
+  already-open week view in place.
 - The toolbar popup gains a **Portal calendar** switch that hides the portal's
   own calendar on booking pages: the FullCalendar grid along with its header,
   the week navigation, the type title, the book from/until and filter toolbar
@@ -47,6 +58,11 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ### Changed
 
+- The week view overlay is top-aligned, so the shorter horizontal Yannik Kiosk
+  layout no longer floats in the middle of a large screen.
+- Overlays and dialogs dim the portal much more while they are open (72–75%
+  black instead of 42–45%), so the week grid, overview, statistics, quick pick,
+  menu sheet, keyboard help and booking dialogs stand out from the page behind.
 - The portal navigation's **Resources** menu is now **One Job**, a feature menu
   with Booking Overview, Quick Pick Resource, Caro Week View, Resource
   statistics, keyboard help and a Feature tour replay up front; the resource

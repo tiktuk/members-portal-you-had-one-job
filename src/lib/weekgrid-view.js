@@ -32,6 +32,45 @@
     return cfg.weekGrid || {};
   }
 
+  function normalizeLayoutMode(mode) {
+    return mode === "horizontal" || mode === "vertical" ? mode : "";
+  }
+
+  /** The time-axis layout: Caro is the original vertical grid, Yannik Kiosk its transpose. */
+  function layoutMode() {
+    if (state.requestedLayout) return state.requestedLayout;
+    const stored = state.settings?.weekGridLayout;
+    const preference = normalizeLayoutMode(stored) || weekCfg().layout;
+    return preference === "horizontal" ? "horizontal" : "vertical";
+  }
+
+  function isHorizontal() {
+    return layoutMode() === "horizontal";
+  }
+
+  function layoutViewLabel() {
+    return isHorizontal()
+      ? weekCfg().horizontalLabel || "Yannik Kiosk View"
+      : weekCfg().label || "Caro Week View";
+  }
+
+  function layoutChoices() {
+    return [
+      {
+        id: "vertical",
+        label: weekCfg().verticalShortLabel || "Caro",
+        shortcut: "v",
+        title: "Caro layout: time runs vertically",
+      },
+      {
+        id: "horizontal",
+        label: weekCfg().horizontalShortLabel || "Yannik",
+        shortcut: "y",
+        title: "Yannik Kiosk layout: time runs horizontally",
+      },
+    ];
+  }
+
   /**
    * Physical codes of the keys that type `+`/`=` or `-` in the active layout.
    * On ISO boards the `+` key's Shift variant can type `*`, `±`, `?`…, so the
@@ -83,6 +122,8 @@
       cursor: null,
       /** Arm the cursor after the first model render (set by mount options). */
       wantCursor: false,
+      /** Explicit layout requested while opening, applied after settings load. */
+      requestedLayout: "",
     eventsStatus: "idle",
     loading: false,
     error: null,
@@ -105,6 +146,7 @@
     summary: null,
     modes: null,
     viewModes: null,
+    layoutModes: null,
     heading: null,
     nav: null,
     previousButton: null,
@@ -154,6 +196,7 @@
     state.mode = state.scope?.resourceId ? "single" : "category";
     state.cursor = null;
     state.wantCursor = options.bookingCursor === true;
+    state.requestedLayout = normalizeLayoutMode(options.layout);
 
     loadKeyLayout();
     root.classList.add("overview", "weekgrid", "is-panel");
@@ -175,6 +218,7 @@
       handleShortcut,
       shortcutBindings,
       setScope,
+      setLayoutMode,
       armBookingCursor,
       dismiss,
     };
@@ -230,6 +274,7 @@
     ui.summary = null;
     ui.modes = null;
     ui.viewModes = null;
+    ui.layoutModes = null;
     ui.heading = null;
     ui.nav = null;
     ui.previousButton = null;
@@ -303,6 +348,20 @@
       ui.viewModes.appendChild(button);
     }
 
+    ui.layoutModes = el("div", "wg-modes");
+    ui.layoutModes.setAttribute("role", "group");
+    ui.layoutModes.setAttribute("aria-label", "Time layout");
+    for (const choice of layoutChoices()) {
+      const button = el("button", "wg-mode", choice.label);
+      button.type = "button";
+      button.dataset.layoutMode = choice.id;
+      button.title = choice.title;
+      button.setAttribute("aria-pressed", String(layoutMode() === choice.id));
+      K.setHint(button, choice.shortcut, `${choice.label} layout`);
+      button.addEventListener("click", () => setLayoutMode(choice.id));
+      ui.layoutModes.appendChild(button);
+    }
+
     const nav = el("div", "wg-nav");
     ui.nav = nav;
     const today = el("button", "button", "Today");
@@ -322,6 +381,7 @@
       ui.nextButton,
       today,
     );
+    actions.appendChild(ui.layoutModes);
     actions.appendChild(ui.viewModes);
     actions.appendChild(nav);
 
@@ -330,7 +390,7 @@
     ui.refreshButton.addEventListener("click", () => load({ force: true }));
     actions.appendChild(ui.refreshButton);
 
-    actions.appendChild(iconButton("Close Caro Week View", "×", () => ui.onClose?.()));
+    actions.appendChild(iconButton("Close week view", "×", () => ui.onClose?.()));
 
     header.append(heading, actions);
 
@@ -365,6 +425,16 @@
     ]);
     if (!ui.root) return;
 
+    if (state.requestedLayout) {
+      const requestedLayout = state.requestedLayout;
+      const current = state.settings && typeof state.settings === "object" ? state.settings : {};
+      state.requestedLayout = "";
+      if (current.weekGridLayout !== requestedLayout) {
+        state.settings = { ...current, weekGridLayout: requestedLayout };
+        chrome.storage.local.set({ [cfg.storageKeys.settings]: state.settings });
+      }
+    }
+
     state.pins = O.normalizePins(pins);
     state.allResources = Array.isArray(state.cachedGroups?.resources) ? state.cachedGroups.resources : [];
     applyScope();
@@ -395,9 +465,10 @@
     }
     if (changes[cfg.storageKeys.settings]) {
       const hadMachineColors = state.settings?.machineColors !== false;
+      const hadLayout = layoutMode();
       state.settings = changes[cfg.storageKeys.settings].newValue || null;
       const hasMachineColors = state.settings?.machineColors !== false;
-      let shouldRender = hadMachineColors !== hasMachineColors;
+      let shouldRender = hadMachineColors !== hasMachineColors || hadLayout !== layoutMode();
       if (!eventsEnabled() && state.events.length) {
         state.events = [];
         state.eventsStatus = "idle";
@@ -487,6 +558,25 @@
     applyScope();
     buildModel();
     render();
+  }
+
+  /** Switch the time-axis layout without rebuilding the data path; the same model drives both. */
+  function setLayoutMode(mode) {
+    const next = normalizeLayoutMode(mode) || "vertical";
+    state.requestedLayout = "";
+    if (next === layoutMode()) return;
+    // Read at click time: the mount-time settings read can still be in flight,
+    // and writing only the layout would drop the member's other preferences.
+    chrome.storage.local.get([cfg.storageKeys.settings], (result) => {
+      if (!ui.root) return;
+      const current = result?.[cfg.storageKeys.settings];
+      state.settings = {
+        ...(current && typeof current === "object" ? current : state.settings || {}),
+        weekGridLayout: next,
+      };
+      chrome.storage.local.set({ [cfg.storageKeys.settings]: state.settings });
+      render();
+    });
   }
 
   function scopedResources(resources) {
@@ -948,7 +1038,7 @@
 
     ui.refreshButton.disabled = state.loading;
     ui.refreshButton.textContent = state.loading ? "Refreshing…" : "Refresh";
-    ui.heading.textContent = dayView ? "Day view" : weekCfg().label || "Caro Week View";
+    ui.heading.textContent = dayView && !isHorizontal() ? "Day view" : layoutViewLabel();
     ui.nav.setAttribute("aria-label", dayView ? "Day" : "Week");
     ui.previousButton.title = dayView ? "Previous day" : "Previous week";
     ui.previousButton.setAttribute("aria-label", ui.previousButton.title);
@@ -957,6 +1047,9 @@
     ui.title.textContent = dayView ? DAY_TITLE.format(selectedDay()) : W.weekTitle(start);
     for (const button of ui.viewModes.children) {
       button.setAttribute("aria-pressed", String(button.dataset.viewMode === state.viewMode));
+    }
+    for (const button of ui.layoutModes.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.layoutMode === layoutMode()));
     }
     renderModes();
     ui.summary.textContent = summaryText(session);
@@ -1004,21 +1097,28 @@
 
   function shortcutBindings() {
     if (!shortcutsEnabled()) return [];
+    const hints = K.collectHints(ui.root);
+    const hintedKeys = new Set(hints.map((hint) => String(hint.key || "").toLowerCase()));
+    const duplicateGlobalKeys = new Set(["y"]);
+    const globals = (ui.getGlobalShortcutBindings?.() || []).filter((binding) => {
+      const key = String(binding.key || "").toLowerCase();
+      return !hintedKeys.has(key) || !duplicateGlobalKeys.has(key);
+    });
     return [
-      ...(ui.getGlobalShortcutBindings?.() || []),
+      ...globals,
       { key: ",", label: "Previous day or week" },
       { key: ".", label: "Next day or week" },
       ...(state.cursor
         ? [
-            { key: "←→", label: "Move the slot between machines" },
-            { key: "↑↓", label: "Move the slot in time" },
+            { key: "←→", label: isHorizontal() ? "Move the slot in time" : "Move the slot between machines" },
+            { key: "↑↓", label: isHorizontal() ? "Move the slot between machines" : "Move the slot in time" },
             { key: "+−", label: "Make the slot longer or shorter" },
             { key: "⇧+−", label: "The same in hour steps" },
             { key: "↵", label: "Book the aimed slot" },
             { key: "esc", label: "Put the slot cursor away" },
           ]
         : [{ key: "b", label: "Aim a slot to book" }]),
-      ...K.collectHints(ui.root),
+      ...hints,
     ];
   }
 
@@ -1039,12 +1139,16 @@
       // Arrows repeat so the slot can be scanned without lifting the key.
       if (bare && (key === "ArrowUp" || key === "ArrowDown")) {
         event.preventDefault();
-        moveCursor(0, key === "ArrowUp" ? -1 : 1);
+        const direction = key === "ArrowUp" ? -1 : 1;
+        if (isHorizontal()) moveCursor(direction, 0);
+        else moveCursor(0, direction);
         return true;
       }
       if (bare && (key === "ArrowLeft" || key === "ArrowRight")) {
         event.preventDefault();
-        moveCursor(key === "ArrowLeft" ? -1 : 1, 0);
+        const direction = key === "ArrowLeft" ? -1 : 1;
+        if (isHorizontal()) moveCursor(0, direction);
+        else moveCursor(direction, 0);
         return true;
       }
       // `+`/`_` arrive with Shift on most layouts, so only command keys are
@@ -1207,21 +1311,14 @@
     scroll.style.setProperty("--wg-names", `${Math.min(14, Math.max(6.5, 1 + longest * 0.42)).toFixed(1)}rem`);
     if (count === 1) scroll.classList.add("is-single");
     if (count <= 2) scroll.classList.add("is-wide");
+    if (isHorizontal()) scroll.classList.add("is-horizontal");
     if (colorsEnabled) scroll.classList.add("has-machine-colors");
     scroll.style.setProperty("--wg-hours", String(model.hourTo - model.hourFrom));
     if (state.loading) scroll.classList.add("is-loading");
 
-    const grid = el("div", "wg");
-
-    const head = el("div", "wg-head");
-    head.appendChild(el("div", "wg-corner"));
-    for (const day of days) head.appendChild(dayHeader(day, model, colors));
-
-    const body = el("div", "wg-cols");
-    body.appendChild(axis(model));
-    for (const day of days) body.appendChild(dayColumns(day, model, colors));
-
-    grid.append(head, body);
+    const grid = isHorizontal()
+      ? horizontalGrid(days, model, colors)
+      : verticalGrid(days, model, colors);
     scroll.appendChild(grid);
     ui.body.appendChild(scroll);
     scroll.scrollTop = scrollTop;
@@ -1240,6 +1337,90 @@
     );
     ui.body.appendChild(hint);
     updateCursorEl();
+  }
+
+  function verticalGrid(days, model, colors) {
+    const grid = el("div", "wg");
+    const head = el("div", "wg-head");
+    head.appendChild(el("div", "wg-corner"));
+    for (const day of days) head.appendChild(dayHeader(day, model, colors));
+
+    const body = el("div", "wg-cols");
+    body.appendChild(axis(model));
+    for (const day of days) body.appendChild(dayColumns(day, model, colors));
+
+    grid.append(head, body);
+    return grid;
+  }
+
+  /**
+   * The Yannik Kiosk layout is the Caro grid transposed: the same day/resource
+   * model and capacity lanes, with time on the shared horizontal axis.
+   */
+  function horizontalGrid(days, model, colors) {
+    const grid = el("div", "wg wg-horizontal");
+    const head = el("div", "wg-h-head");
+    head.append(el("div", "wg-h-corner"), horizontalAxis(model));
+
+    const body = el("div", "wg-h-days");
+    for (const day of days) body.appendChild(horizontalDay(day, model, colors));
+    grid.append(head, body);
+    return grid;
+  }
+
+  function horizontalAxis(model) {
+    const node = el("div", "wg-h-axis");
+    for (const hour of model.hours) node.appendChild(el("span", "wg-h-hour", hour.label));
+    return node;
+  }
+
+  function capacityInfo(resource, visibleLanes) {
+    const capacity = Number(resource.allocation) > 1 ? Math.floor(Number(resource.allocation)) : 1;
+    const laneLabel = visibleLanes === 1 ? "lane" : "lanes";
+    return {
+      capacity,
+      title: capacity > 1
+        ? `${resource.name} · ${capacity} bookable units · showing ${visibleLanes} ${laneLabel} (peak usage plus spare where capacity permits)`
+        : resource.name,
+      text: capacity > 1 ? `${resource.name} · ${capacity} units` : resource.name,
+    };
+  }
+
+  function horizontalDay(day, model, colors) {
+    const node = el("section", `wg-hday ${dayClasses(day)}`.trim());
+    const head = el("div", "wg-hdayhead");
+    const title = el("div", "wg-hdaytitle");
+    title.append(
+      el("span", "wg-weekday", WEEKDAY.format(day.date)),
+      el("span", "wg-date", DAY_NUMBER.format(day.date)),
+    );
+    head.append(title, el("div", "wg-hdayfill"));
+    node.appendChild(head);
+
+    for (const [index, column] of day.columns.entries()) {
+      const resource = model.resources[index];
+      const visibleLanes = column?.visibleLanes || 1;
+      const row = el("div", "wg-hrow");
+      row.style.setProperty("--wg-lanes", visibleLanes);
+
+      const name = el("div", "wg-hname");
+      const info = capacityInfo(resource, visibleLanes);
+      name.title = info.title;
+      name.append(el("span", null, info.text));
+      applyMachineColor(name, resource.id, colors);
+
+      const cell = resourceCell(day, column, colors, "wg-col wg-hcell");
+      const overlays = day.events.map(eventBand);
+      if (day.isToday) {
+        const position = nowPosition(day, model);
+        if (position != null) overlays.push(nowMarker(position));
+      }
+      if (overlays.length) cell.prepend(...overlays);
+
+      row.append(name, cell);
+      node.appendChild(row);
+    }
+    return node;
   }
 
   /** The day objects the grid is showing, in display order. */
@@ -1268,12 +1449,9 @@
       const column = day.columns[index];
       const visibleLanes = column?.visibleLanes || 1;
       const name = el("span", "wg-name");
-      const capacity = Number(resource.allocation) > 1 ? Math.floor(Number(resource.allocation)) : 1;
-      const laneLabel = visibleLanes === 1 ? "lane" : "lanes";
-      name.title = capacity > 1
-        ? `${resource.name} · ${capacity} bookable units · showing ${visibleLanes} ${laneLabel} (peak usage plus spare where capacity permits)`
-        : resource.name;
-      name.append(el("span", null, capacity > 1 ? `${resource.name} · ${capacity} units` : resource.name));
+      const info = capacityInfo(resource, visibleLanes);
+      name.title = info.title;
+      name.append(el("span", null, info.text));
       applyMachineColor(name, resource.id, colors);
       names.appendChild(name);
     }
@@ -1294,46 +1472,60 @@
     const node = el("div", `wg-day ${dayClasses(day)}`.trim());
     node.style.gridTemplateColumns = resourceTracks(day.columns);
 
-    for (const event of day.events) {
-      const band = el("div", "wg-event");
-      band.style.top = `${event.top}%`;
-      band.style.height = `${event.height}%`;
-      band.title = W.eventTooltip(event);
-      node.appendChild(band);
-    }
+    for (const event of day.events) node.appendChild(eventBand(event));
 
-    for (const column of day.columns) {
-      const cell = el("div", "wg-col");
-      cell.dataset.resourceId = column.resourceId;
-      if (column.visibleLanes > 1) {
-        cell.classList.add("has-capacity");
-        cell.style.setProperty("--wg-capacity", column.visibleLanes);
-        for (let lane = 1; lane < column.visibleLanes; lane += 1) {
-          const divider = el("span", "wg-capacity-divider");
-          divider.style.left = `${(lane / column.visibleLanes) * 100}%`;
-          cell.appendChild(divider);
-        }
-      }
-      applyMachineColor(cell, column.resourceId, colors);
-      ui.cells.set(cell, { day, column });
-
-      for (const block of column.blocks) cell.appendChild(blockNode(block, column));
-
-      cell.addEventListener("click", onCellClick);
-      cell.addEventListener("pointermove", onCellPointerMove);
-      cell.addEventListener("pointerleave", hideGhost);
-      node.appendChild(cell);
-    }
+    for (const column of day.columns) node.appendChild(resourceCell(day, column, colors));
 
     if (day.isToday) {
       const position = nowPosition(day, model);
-      if (position != null) {
-        const line = el("div", "wg-now");
-        line.style.top = `${position}%`;
-        node.appendChild(line);
-      }
+      if (position != null) node.appendChild(nowMarker(position));
     }
     return node;
+  }
+
+  function eventBand(event) {
+    const band = el("div", "wg-event");
+    if (isHorizontal()) {
+      band.style.left = `${event.top}%`;
+      band.style.width = `${event.height}%`;
+    } else {
+      band.style.top = `${event.top}%`;
+      band.style.height = `${event.height}%`;
+    }
+    band.title = W.eventTooltip(event);
+    return band;
+  }
+
+  function nowMarker(position) {
+    const line = el("div", "wg-now");
+    if (isHorizontal()) line.style.left = `${position}%`;
+    else line.style.top = `${position}%`;
+    return line;
+  }
+
+  /** One resource/day cell; orientation only decides which axis lanes and time use. */
+  function resourceCell(day, column, colors, className = "wg-col") {
+    const cell = el("div", className);
+    cell.dataset.resourceId = column.resourceId;
+    if (column.visibleLanes > 1) {
+      cell.classList.add("has-capacity");
+      cell.style.setProperty("--wg-capacity", column.visibleLanes);
+      for (let lane = 1; lane < column.visibleLanes; lane += 1) {
+        const divider = el("span", "wg-capacity-divider");
+        if (isHorizontal()) divider.style.top = `${(lane / column.visibleLanes) * 100}%`;
+        else divider.style.left = `${(lane / column.visibleLanes) * 100}%`;
+        cell.appendChild(divider);
+      }
+    }
+    applyMachineColor(cell, column.resourceId, colors);
+    ui.cells.set(cell, { day, column });
+
+    for (const block of column.blocks) cell.appendChild(blockNode(block, column));
+
+    cell.addEventListener("click", onCellClick);
+    cell.addEventListener("pointermove", onCellPointerMove);
+    cell.addEventListener("pointerleave", hideGhost);
+    return cell;
   }
 
   function nowPosition(day, model) {
@@ -1358,11 +1550,24 @@
 
   function blockNode(block, column) {
     const node = el("div", "wg-block");
-    node.style.top = `${block.top}%`;
-    node.style.height = `${block.height}%`;
-    if (block.lanes > 1) {
-      node.style.left = `calc(${(block.lane / block.lanes) * 100}% + 1px)`;
-      node.style.right = `calc(${((block.lanes - block.lane - block.unitCount) / block.lanes) * 100}% + 1px)`;
+    if (isHorizontal()) {
+      // The model's vertical percentages become the shared horizontal time axis.
+      node.style.left = `calc(${block.top}% + 1px)`;
+      node.style.right = `calc(${Math.max(0, 100 - block.top - block.height)}% + 1px)`;
+      if (block.lanes > 1) {
+        node.style.top = `calc(${(block.lane / block.lanes) * 100}% + 1px)`;
+        node.style.bottom = `calc(${((block.lanes - block.lane - block.unitCount) / block.lanes) * 100}% + 1px)`;
+      } else {
+        node.style.top = "1px";
+        node.style.bottom = "1px";
+      }
+    } else {
+      node.style.top = `${block.top}%`;
+      node.style.height = `${block.height}%`;
+      if (block.lanes > 1) {
+        node.style.left = `calc(${(block.lane / block.lanes) * 100}% + 1px)`;
+        node.style.right = `calc(${((block.lanes - block.lane - block.unitCount) / block.lanes) * 100}% + 1px)`;
+      }
     }
     node.dataset.blockId = block.id;
 
@@ -1389,8 +1594,10 @@
 
   function stampAt(cell, event, entry) {
     const rect = cell.getBoundingClientRect();
-    if (!rect.height) return null;
-    const fraction = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+    const size = isHorizontal() ? rect.width : rect.height;
+    if (!size) return null;
+    const offset = isHorizontal() ? event.clientX - rect.left : event.clientY - rect.top;
+    const fraction = Math.min(1, Math.max(0, offset / size));
     const model = state.model;
     const hours = model.hourFrom + fraction * (model.hourTo - model.hourFrom);
     return entry.day.date.getTime() + hours * 3600000;
@@ -1407,10 +1614,11 @@
     if (stamp == null) return null;
     const rect = cell.getBoundingClientRect();
     const laneCount = Math.max(1, Number(entry.column.visibleLanes) || 1);
-    // The preview follows the visible capacity lane under the pointer.
-    const fraction = rect.width
-      ? Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-      : 0;
+    // The preview follows the visible capacity lane under the pointer: across
+    // the column in Caro, down the row in Yannik Kiosk.
+    const laneSize = isHorizontal() ? rect.height : rect.width;
+    const laneOffset = isHorizontal() ? event.clientY - rect.top : event.clientX - rect.left;
+    const fraction = laneSize ? Math.min(1, Math.max(0, laneOffset / laneSize)) : 0;
     const laneIndex = Math.min(laneCount - 1, Math.floor(fraction * laneCount));
     return {
       entry,
@@ -1587,6 +1795,19 @@
     updateCursorEl();
   }
 
+  /** Position a time interval along whichever axis time currently uses. */
+  function positionTimeRange(node, start, lengthMs, base, windowMs) {
+    const from = ((start - base) / windowMs) * 100;
+    const size = (lengthMs / windowMs) * 100;
+    if (isHorizontal()) {
+      node.style.left = `${from}%`;
+      node.style.width = `${size}%`;
+    } else {
+      node.style.top = `${from}%`;
+      node.style.height = `${size}%`;
+    }
+  }
+
   function updateCursorEl({ scroll = false } = {}) {
     ui.cursorEl?.remove();
     ui.cursorEl = null;
@@ -1613,16 +1834,23 @@
       "div",
       `wg-cursor${slot.occupied ? " is-blocked" : ""}${slot.past ? " is-past" : ""}`,
     );
-    box.style.top = `${((slot.start - base) / windowMs) * 100}%`;
-    box.style.height = `${(span * 60000 / windowMs) * 100}%`;
+    positionTimeRange(box, slot.start, span * 60000, base, windowMs);
     box.title = `${hit.column.name} · ${CLOCK.format(new Date(slot.start))}–${CLOCK.format(new Date(slot.start + span * 60000))}`;
     cell.classList.add("is-aimed");
     cell.appendChild(box);
-    const head = ui.root?.querySelectorAll(".wg-dayhead")[state.cursor.dayIndex];
-    head?.querySelectorAll(".wg-name")?.[state.cursor.columnIndex]?.classList.add("is-aimed");
+    if (isHorizontal()) {
+      cell.closest(".wg-hrow")?.querySelector(".wg-hname")?.classList.add("is-aimed");
+    } else {
+      const head = ui.root?.querySelectorAll(".wg-dayhead")[state.cursor.dayIndex];
+      head?.querySelectorAll(".wg-name")?.[state.cursor.columnIndex]?.classList.add("is-aimed");
+    }
     ui.cursorEl = box;
     updateAim();
-    if (scroll) box.scrollIntoView({ block: scroll, inline: "nearest" });
+    if (scroll) {
+      box.scrollIntoView(isHorizontal()
+        ? { block: "nearest", inline: scroll }
+        : { block: scroll, inline: "nearest" });
+    }
   }
 
   /** The live aim readout above the grid while the cursor is armed. */
@@ -1637,10 +1865,13 @@
     const span = cursorSpan(hit);
     const start = new Date(hit.slot.start);
     const end = new Date(hit.slot.start + span * 60000);
+    const directions = isHorizontal()
+      ? "←→ time · ↑↓ machines"
+      : "←→ machines · ↑↓ time";
     ui.aim.textContent =
       `Aiming ${hit.column.name} · ${WEEKDAY.format(hit.day.date)} ` +
       `${CLOCK.format(start)}–${CLOCK.format(end)} (${O.durationLabel(span)})` +
-      " — ←→ machines · ↑↓ time · +/− length (⇧: hours) · Enter books · Esc drops";
+      ` — ${directions} · +/− length (⇧: hours) · Enter books · Esc drops`;
     ui.aim.hidden = false;
   }
 
@@ -1702,10 +1933,14 @@
     const length = Math.min(hit.slot.gapMinutes, snapMinutes()) * 60000;
     if (!ui.ghost) ui.ghost = el("div", "wg-ghost");
     if (ui.ghost.parentNode !== cell) cell.appendChild(ui.ghost);
-    ui.ghost.style.left = `calc(${(hit.laneIndex / hit.laneCount) * 100}% + 1px)`;
-    ui.ghost.style.right = `calc(${((hit.laneCount - hit.laneIndex - 1) / hit.laneCount) * 100}% + 1px)`;
-    ui.ghost.style.top = `${((hit.slot.start - base) / windowMs) * 100}%`;
-    ui.ghost.style.height = `${(length / windowMs) * 100}%`;
+    if (isHorizontal()) {
+      ui.ghost.style.top = `calc(${(hit.laneIndex / hit.laneCount) * 100}% + 1px)`;
+      ui.ghost.style.bottom = `calc(${((hit.laneCount - hit.laneIndex - 1) / hit.laneCount) * 100}% + 1px)`;
+    } else {
+      ui.ghost.style.left = `calc(${(hit.laneIndex / hit.laneCount) * 100}% + 1px)`;
+      ui.ghost.style.right = `calc(${((hit.laneCount - hit.laneIndex - 1) / hit.laneCount) * 100}% + 1px)`;
+    }
+    positionTimeRange(ui.ghost, hit.slot.start, length, base, windowMs);
     ui.ghost.title = `Book from ${CLOCK.format(new Date(hit.slot.start))}${
       hit.slot.capacity > 1 ? ` · ${hit.slot.availableUnits} of ${hit.slot.capacity} units available` : ""
     }`;

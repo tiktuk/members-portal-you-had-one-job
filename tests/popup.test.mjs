@@ -64,6 +64,9 @@ test("single-key shortcuts can be disabled from the popup", () => {
 test("Caro Week View is the configured name across its entry points", () => {
   const config = loadConfig();
   assert.equal(config.weekGrid.label, "Caro Week View");
+  assert.equal(config.weekGrid.horizontalLabel, "Yannik Kiosk View");
+  assert.equal(config.weekGrid.horizontalShortLabel, "Yannik");
+  assert.equal(config.weekGrid.layout, "vertical");
   assert.equal(config.weekGrid.menuLabel, "Caro Week View");
   assert.equal(config.weekGrid.buttonLabel, "Caro Week View");
   assert.match(html, /<span class="row-title">Caro Week View<\/span>/);

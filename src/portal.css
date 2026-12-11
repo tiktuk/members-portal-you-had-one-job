@@ -299,7 +299,7 @@ body > .onejob-keyboard-help {
 }
 
 .onejob-keyboard-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.42);
+  background: rgba(0, 0, 0, 0.72);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -511,7 +511,7 @@ body > .onejob-keyboard-help {
 }
 
 .onejob-picker::backdrop {
-  background: rgba(0, 0, 0, 0.42);
+  background: rgba(0, 0, 0, 0.72);
 }
 
 /* Non-modal fallback: a page that breaks showModal() gets a plain layer
@@ -524,7 +524,7 @@ body > .onejob-keyboard-help {
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  background: rgba(0, 0, 0, 0.42);
+  background: rgba(0, 0, 0, 0.72);
 }
 
 .onejob-picker-backdrop[hidden] {
@@ -1000,7 +1000,7 @@ body > .onejob-keyboard-help {
 .onejob-overview-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.75);
 }
 
 .onejob-overview-panel {
@@ -1014,11 +1014,17 @@ body > .onejob-keyboard-help {
   min-width: 0;
 }
 
-/* The week grid has its own scroll area, so its shell need not fill the viewport. */
+/* The week grid has its own scroll area, so its shell need not fill the viewport.
+   Keep the shorter horizontal layout at the top instead of floating it in the middle. */
+@media (min-width: 641px) {
+  .onejob-overview-overlay[data-kind="week"] {
+    align-items: flex-start;
+  }
+}
+
 .onejob-overview-overlay[data-kind="week"] .onejob-overview-panel {
   height: auto;
   max-height: calc(100vh - 1.5rem);
-  transform: translateY(-0.5rem);
 }
 
 .onejob-overview-host {
@@ -1265,7 +1271,7 @@ body > .onejob-keyboard-help {
 .onejob-sheet-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.75);
 }
 
 .onejob-sheet-panel {

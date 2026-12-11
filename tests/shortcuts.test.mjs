@@ -60,6 +60,7 @@ test("the One Job menu names quick pick and orders statistics before keyboard he
     'cfg.nav.overviewLabel || "Booking Overview"',
     'cfg.nav.pickerLabel || "Quick Pick Resource"',
     'cfg.weekGrid?.label || "Caro Week View"',
+    'cfg.weekGrid?.horizontalLabel || "Yannik Kiosk View"',
     'cfg.nav.resourcesLabel || "Resources"',
     'cfg.stats?.label || "Resource statistics"',
     'cfg.nav.helpLabel || "Keyboard shortcuts"',
@@ -68,10 +69,27 @@ test("the One Job menu names quick pick and orders statistics before keyboard he
   const positions = markers.map((marker) => content.indexOf(marker));
   assert.ok(positions.every((position) => position >= 0));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);
-  for (const key of ["O", "P", "C", "S", "H"]) {
+  for (const key of ["O", "P", "C", "Y", "S", "H"]) {
     assert.match(content, new RegExp(`hint: singleKeys \\? "${key}"`));
   }
   assert.doesNotMatch(content, /shortcutLabel\(SHORTCUTS\.(overview|stats)\)\s*,\s*\n\s*title:/);
+});
+
+test("C and Y open or select the vertical and horizontal week layouts", () => {
+  const content = readFileSync(join(here, "..", "src", "content.js"), "utf8");
+  const viewSource = readFileSync(join(here, "..", "src", "lib", "weekgrid-view.js"), "utf8");
+
+  assert.match(content, /if \(K\.matches\(event, "c"\)\) \{\n[\s\S]{0,260}?layout: "vertical"/);
+  assert.match(content, /if \(K\.matches\(event, "y"\)\) \{\n[\s\S]{0,260}?layout: "horizontal"/);
+  assert.match(
+    content,
+    /if \(activeOverlay\?\.kind === "week"\) \{\n\s*if \(layout\) activeOverlay\.view\?\.setLayoutMode\?\.\(layout\);/,
+  );
+  assert.match(content, /layout,\n\s*bookingCursor: options\.bookingCursor === true/);
+  assert.match(viewSource, /state\.requestedLayout = normalizeLayoutMode\(options\.layout\)/);
+  assert.match(viewSource, /weekGridLayout: requestedLayout/);
+  assert.match(viewSource, /setLayoutMode,/);
+  assert.match(viewSource, /duplicateGlobalKeys/);
 });
 
 test("calendar range shifts preserve the span and other query parameters", () => {

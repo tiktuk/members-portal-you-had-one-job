@@ -19,9 +19,10 @@ goes to your own portal.
   sign in. The extension keeps a copy of it on your device so the overview page
   can read your bookings without asking you to open the portal again. It is
   sent only to your own portal, and only to fetch your bookings.
-- **Your pins and settings.** Which resources you pinned and the nine toggles
-  in the toolbar popup, including whether related machines are coloured in the
-  Caro Week View and whether single-key shortcuts are enabled.
+- **Your pins and settings.** Which resources you pinned, the nine toggles
+  in the toolbar popup — including whether related machines are coloured in the
+  Caro Week View and whether single-key shortcuts are enabled — and whether the
+  week grid uses the vertical Caro or horizontal Yannik Kiosk layout.
 - **Resource groups and bookings.** The extension reads the portal's resource
   list (type, group, name, bookable capacity and public image metadata) to
   build the One Job menu's resource browser and calendar header, and booking
@@ -57,8 +58,8 @@ goes to your own portal.
 
 Everything stays on your device, in the extension's own local storage:
 
-- Pins and settings, including the week-view machine-colours preference and
-  the single-key shortcuts preference (one local boolean).
+- Pins and settings, including the week-view machine-colours and layout
+  preferences and the single-key shortcuts preference.
 - A cached copy of the resource groups and their public capacity and image
   metadata, so the resource browser, calendar header and availability grid open
   instantly.

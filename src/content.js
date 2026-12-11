@@ -38,6 +38,7 @@
     singleKeyShortcuts: cfg.keyboardShortcuts?.enabled !== false,
     geoBlockPrompt: cfg.geo?.blockPrompt !== false,
     portalCalendar: true,
+    weekGridLayout: cfg.weekGrid?.layout || "vertical",
     /** `cfg.onboarding.version` once the pinning tour has been shown. */
     onboardingVersion: 0,
   };
@@ -51,6 +52,8 @@
     '<svg viewBox="0 0 24 24" height="1em" width="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>';
   const WEEK_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18"></path><path d="M9 9v12"></path><path d="M15 9v12"></path></svg>';
+  const KIOSK_ICON =
+    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg>';
   const STATS_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M2 20h20"></path></svg>';
   const SEARCH_ICON =
@@ -300,7 +303,6 @@
 
   function portalShortcutBindings({ includeView = true } = {}) {
     const info = U.parseBookingPath(location.pathname);
-    const scope = calendarScope();
     const bindings = [
       { key: "o", label: "Open Booking Overview" },
       { key: "s", label: "Open Statistics" },
@@ -308,11 +310,12 @@
       { key: "p", label: cfg.nav.pickerLabel || "Quick Pick Resource" },
     ];
 
-    if (scope && state.settings.weekGrid !== false && globalThis.OneJobWeekGridView) {
-      bindings.push({ key: "c", label: "Open Caro Week View" });
-    }
     if (state.settings.weekGrid !== false && globalThis.OneJobWeekGridView) {
-      bindings.push({ key: "b", label: "Book a slot" });
+      bindings.push(
+        { key: "c", label: cfg.weekGrid?.label || "Caro Week View" },
+        { key: "y", label: cfg.weekGrid?.horizontalLabel || "Yannik Kiosk View" },
+        { key: "b", label: "Book a slot" },
+      );
     }
     if (info?.view === "calendar" && !activeOverlay) {
       bindings.push(
@@ -410,7 +413,15 @@
       event.preventDefault();
       closeMenu();
       closeSheet();
-      openWeekOverlay({ scope: calendarScope() || rememberedWeekScope() || fallbackWeekScope() });
+      openWeekOverlay({ scope: defaultWeekScope(), layout: "vertical" });
+      return;
+    }
+    if (K.matches(event, "y")) {
+      if (state.settings.weekGrid === false || !globalThis.OneJobWeekGridView) return;
+      event.preventDefault();
+      closeMenu();
+      closeSheet();
+      openWeekOverlay({ scope: defaultWeekScope(), layout: "horizontal" });
       return;
     }
     if (K.matches(event, "p")) {
@@ -971,8 +982,17 @@
           hint: singleKeys ? "C" : "",
           title: `Open ${cfg.weekGrid?.label || "Caro Week View"}`,
           className: "onejob-menu-action-week",
-          onSelect: () =>
-            openWeekOverlay({ scope: calendarScope() || rememberedWeekScope() || fallbackWeekScope() }),
+          onSelect: () => openWeekOverlay({ scope: defaultWeekScope(), layout: "vertical" }),
+        }),
+      );
+      actions.appendChild(
+        menuAction({
+          label: cfg.weekGrid?.horizontalLabel || "Yannik Kiosk View",
+          icon: KIOSK_ICON,
+          hint: singleKeys ? "Y" : "",
+          title: `Open ${cfg.weekGrid?.horizontalLabel || "Yannik Kiosk View"}`,
+          className: "onejob-menu-action-kiosk",
+          onSelect: () => openWeekOverlay({ scope: defaultWeekScope(), layout: "horizontal" }),
         }),
       );
     }
@@ -1516,7 +1536,12 @@
   }
 
   function openWeekOverlay(options = {}) {
-    if (activeOverlay?.kind === "week" || !globalThis.OneJobWeekGridView) return;
+    if (!globalThis.OneJobWeekGridView) return;
+    const layout = options.layout === "horizontal" || options.layout === "vertical" ? options.layout : "";
+    if (activeOverlay?.kind === "week") {
+      if (layout) activeOverlay.view?.setLayoutMode?.(layout);
+      return;
+    }
     const fromTour = options.fromTour === true;
     const scope = options.scope || null;
     rememberWeekScope(scope);
@@ -1532,13 +1557,18 @@
         globalThis.OneJobWeekGridView.mount(root, {
           ...viewOptions,
           scope,
+          layout,
           bookingCursor: options.bookingCursor === true,
           onScopeChange: rememberWeekScope,
         }),
     });
   }
 
-  /** The scope Caro Week View last showed, so `c` off the calendar reopens it. */
+  function defaultWeekScope() {
+    return calendarScope() || rememberedWeekScope() || fallbackWeekScope();
+  }
+
+  /** The scope Caro Week View last showed, so `c`/`y` off the calendar reopen it. */
   const WEEK_SCOPE_KEY = "onejob:week-scope";
 
   function rememberWeekScope(scope) {
@@ -2013,7 +2043,7 @@
       id: "week-view",
       title: "Book from the week grid",
       body: () =>
-        `Compare every machine by day; switch scope between pinned machines, categories and My bookings, or switch Day/Week. Your bookings are green, reservations hatched and Luma events tint the day. Click free time to book or your booking to cancel. ${
+        `Compare every machine by day; switch scope between pinned machines, categories and My bookings, switch Day/Week, or switch between Caro and Yannik Kiosk for a vertical or horizontal time axis. Your bookings are green, reservations hatched and Luma events tint the day. Click free time to book or your booking to cancel. ${
           state.settings.singleKeyShortcuts === false
             ? "Turn on Single-key shortcuts to use B to aim a slot and T to return to today."
             : "B aims a slot; arrows move, +/- resize it (Shift steps by an hour), Enter books, and T returns to today."

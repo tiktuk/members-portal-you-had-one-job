@@ -10,7 +10,8 @@ It does eight things:
 
 1. **The One Job menu.** A new **One Job** item next to *Bookings* collects the
    extension's entry points: Booking Overview, Quick Pick Resource, Caro Week
-   View, Resource statistics, keyboard help and the feature tour. Its nested
+   View, Yannik Kiosk View, Resource statistics, keyboard help and the feature
+   tour. Its nested
    **Resources** section lists every bookable resource type and group
    (Machines › CNC Machining, Labs › Outdoor Lab, …). Clicking a group opens its
    machines; the *Show all* row at the end of that list opens the whole group's
@@ -111,6 +112,7 @@ Bookings ▾   One Job ▾   Store ▾   Memberships   Community
               │ Booking Overview                           O │
               │ Quick Pick Resource                        P │
               │ Caro Week View                             C │
+              │ Yannik Kiosk View                          Y │
               │ Resources ⌄                                  │
               │   MACHINES      LABS          MEETING ROOMS  │
               │   All machines  All labs      All meeting…   │
@@ -145,10 +147,14 @@ blocks over the next 28 days, with the next free slot named above:
 
 ![The availability grid under the pins on a single-resource calendar](docs/screenshots/calendar-availability.png)
 
-**Caro Week View** — compare the resources in a category by day, with shared
-capacity lanes and bookings on one hour axis:
+**Caro Week View and Yannik Kiosk View** — compare the resources in a category
+by day, with shared capacity lanes and bookings on one hour axis. Caro keeps
+time vertical; **C** opens or selects it, while **Y** opens or selects the
+horizontal Yannik Kiosk layout, which transposes the same grid so time runs
+left to right. The header's Caro/Yannik switch (**V**/**Y**) changes layout
+inside an open view:
 
-![Caro Week View comparing CNC machines](docs/screenshots/caro-week-view.png)
+![Caro Week View comparing CNC machines, with the layout switch showing Caro and Yannik](docs/screenshots/caro-week-view.png)
 
 **The pinned resources overview** — your own bookings, then one card per pinned
 resource. Hover a row for the **+** that books the free time beside it and the
@@ -266,6 +272,10 @@ the *Block location prompt* and *Luma events in overview* toggles.
 | `stats.defaultPeriod` | Period the screen opens with (`12m`); the buttons offer `4w`, `3m` and `12m`. |
 | `stats.bands` | Booked-hours-per-day thresholds for the resource colour scale (`[0.5, 1.5, 3]`). |
 | `stats.cacheTtlMs` / `stats.pastCacheTtlMs` | How long cached statistics stay fresh: 15 minutes for the current month, 24 hours for past months. |
+| `weekGrid.enabled` / `weekGrid.machineColors` | Defaults for the popup's *Caro Week View* and machine-colours toggles (`true`). |
+| `weekGrid.layout` | Default week-grid time-axis layout: `vertical` for Caro or `horizontal` for Yannik Kiosk. The in-view layout choice is stored per member. |
+| `weekGrid.label` / `horizontalLabel` / `verticalShortLabel` / `horizontalShortLabel` | Display names of the week view and its two layouts. |
+| `weekGrid.hourFrom` / `weekGrid.hourTo` | Initial visible hour axis of the week grid (`6`–`22`); it grows to include bookings outside it. |
 | `dayGrid.enabled` | Default for the popup's *Resource availability* toggle (`true`). |
 | `dayGrid.events` | Default for the popup's *Luma events in availability grid* toggle (`true`). |
 | `dayGrid.daysBack` / `dayGrid.daysAhead` | Window of the availability grid on a single-resource calendar: 0 days before today and 28 after it, so today plus the next 27 days. |

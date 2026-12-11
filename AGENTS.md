@@ -650,13 +650,18 @@ dashboard's notes field and, if they need to live on disk, into
   viewport height. `openOverlayNow()` exposes the view kind on the outer
   overlay's `data-kind`, so only the week grid opts out of the full-height
   panel used by the overview and statistics views.
-- **Entry points:** `c` on any page (the calendar's scope on a bookings
-  calendar; elsewhere the last scope the view showed — `onejob:week-scope` in
-  `sessionStorage`, written by `openWeekOverlay` and by the view's
-  `onScopeChange` whenever `setScope` runs — then the first pin, then the
-  first menu category; a remembered `resourceId` that the published list no
-  longer has degrades to its category), a `Week view` row under `Statistics`
-  in each group's list
+- **Entry points:** `c` opens or selects the vertical Caro layout and `y` the
+  horizontal Yannik Kiosk layout on any page (the calendar's scope on a
+  bookings calendar; elsewhere the last scope the view showed —
+  `onejob:week-scope` in sessionStorage, written by `openWeekOverlay` and by
+  the view's `onScopeChange` whenever `setScope` runs — then the first pin,
+  then the first menu category; a remembered `resourceId` that the published
+  list no longer has degrades to its category). `openWeekOverlay()` passes an
+  explicit `layout` mount option when opening and the view applies it after
+  the settings read, preserving the rest of `onejob:settings`; when a week
+  view is already open the same entry points call its public `setLayoutMode()`
+  instead of reopening it. The One Job menu has one row per layout, plus a
+  scoped `Week view` row under `Statistics` in each group's list
   (so it is in the mobile sheet too) and `barActions()`, which puts *Week view*
   and *Statistics* (plus *Show all …* while a pin is open) as text links at the
   right end of the pins strip, in the style of the existing *Show all* link
@@ -679,6 +684,17 @@ dashboard's notes field and, if they need to live on disk, into
   its arrows move by one day and Today returns to the current date. Switching
   back to Week selects the week containing the chosen day. `dayOffset` is
   relative to today; cached booking data remains keyed by week start.
+  The header's layout toggle controls the time-axis orientation.
+  `settings.weekGridLayout` (default `config.weekGrid.layout`, `vertical`) lives inside
+  `onejob:settings` and is deliberately not a popup row: the toggle in the view
+  is the control; direct `c`/`y` entry points write the same preference.
+  Yannik Kiosk (`horizontal`) is the same week grid transposed —
+  day sections run down the page, each resource is a row and time runs left to
+  right. It is not a second model or data path: `horizontalGrid()` and
+  `verticalGrid()` share `weekGrid`, `resourceCell()`, `capacityInfo()`,
+  `blockNode()`, `eventBand()`, `nowMarker()` and the dialogs, while
+  `stampAt()`/`slotFor()` and the ghost/cursor positioning branch on
+  `isHorizontal()`. Keep it that way when changing booking or capacity logic.
   The header's `.wg-modes` switch picks what the grid shows
   (`state.mode`, `resourcesFor()`): `single` (only with `resourceId`), `pinned`
   (the pins of the scope's type, offered when there is more than the one machine),
@@ -759,8 +775,9 @@ dashboard's notes field and, if they need to live on disk, into
   (default true) controls related-machine colours; `W.machineColorMap()` groups
   related names (for example WASP, Prusa, Formlabs, GS, OLSK, ewm and Hammer)
   by hue and gives each resource a stable shade.
-- **Booking:** a pointer position becomes a time via the column's bounding box;
-  its x position selects the visible lane for the dashed booking preview, while
+- **Booking:** a pointer position becomes a time via the cell's bounding box
+  (vertical: y is time and x selects the visible capacity lane; horizontal:
+  x is time and y selects the lane) for the dashed booking preview, while
   the create request still targets the resource/time (not a physical unit);
   `slotAt` snaps it down to `config.overview.booking.slotSnapMinutes`, says
   whether the resource has capacity for the snapped interval and how long it
@@ -771,8 +788,9 @@ dashboard's notes field and, if they need to live on disk, into
 - **Keyboard booking:** `b` (or mounting with `bookingCursor`) arms a slot
   cursor (`state.cursor` = { dayIndex, columnIndex, minutes, span } into
   `visibleDayObjects`, the same filtered day list the grid renders — day view
-  shows one). Arrows move it (up/down by the snap step, left/right between
-  machines wrapping across days at each day's ends), `+`/`-` grow and shrink
+  shows one). In the vertical Caro layout arrows move it up/down by the snap
+  step and left/right between machines wrapping across days at each day's ends;
+  the horizontal Yannik Kiosk layout transposes those directions. `+`/`-` grow and shrink
   `span` (initialised to `config.overview.booking.defaultMinutes`, the same
   default the click path gets) by a snap step — an hour with Shift — capped at
   the free gap and the window end (`navigator.keyboard.getLayoutMap`, when the
@@ -786,7 +804,7 @@ dashboard's notes field and, if they need to live on disk, into
   past day cannot be landed on, `armBookingCursor` skips spent days and
   refuses on a wholly past view, and `clampCursorToValid` drops the cursor on
   re-render if its day has become unbookable. The aimed cell and that day's
-  `.wg-name` carry `.is-aimed`; the live `Aiming <machine> · <start>–<end>`
+  `.wg-name` (or the row's `.wg-hname` in Yannik Kiosk) carry `.is-aimed`; the live `Aiming <machine> · <start>–<end>`
   readout is the `.wg-aim` bar above the grid — do not put a label back on the
   box itself, because `.wg-col`'s `z-index` makes each column its own stacking
   context and an overflowing chip paints under the next column's blocks.
@@ -810,7 +828,7 @@ dashboard's notes field and, if they need to live on disk, into
   `ownCoworkerId`). `openBooking` takes either `booking` + `side` (the overview's
   gap buttons) or `startStamp` (a free slot). Call `reset()` when the session
   changes. Load it before the view that uses it, including in `overview.html`.
-- **Layout:** `.wg-head` (sticky) and `.wg-cols` are grids with the same
+- **Layout:** in Caro, `.wg-head` (sticky) and `.wg-cols` are grids with the same
   `var(--wg-axis) repeat(7, minmax(max visible daily lane count * 30px, 1fr))`
   template inside one scroll box, so they stay aligned and the grid scrolls
   sideways instead of squeezing lanes below 30px. Each day's resource tracks
@@ -818,11 +836,25 @@ dashboard's notes field and, if they need to live on disk, into
   `Allocation`); all blocks in a resource/day use the same lane denominator.
   Machine names are vertical text (`writing-mode: vertical-rl`, reading top to bottom, anchored at the top, as are the names inside blocks) with
   an absolute `max-height` (a percentage did not truncate reliably after a
-  re-render). The body re-renders on every state change, so `renderBody` restores
-  the scroll position.
+  re-render). In Yannik Kiosk, `.wg-h-head`, `.wg-hdayhead` and `.wg-hrow` share the
+  `var(--wg-axis) minmax(calc(var(--wg-hours) * var(--wg-hour-width)), 1fr)`
+  template; resource names and day titles stick to the left, each row's height
+  is its visible lane count times `--wg-lane`, and `.wg-scroll.is-horizontal`
+  transposes block, event, now-line, ghost and cursor positioning. The body
+  re-renders on every state change, so `renderBody` restores the scroll position.
+  The week overlay is top-aligned from 641px up: the horizontal grid is often
+  much shorter than a large viewport, and centering it leaves a floating band in
+  the middle of the screen.
+- **Backdrops:** every overlay and dialog dims the portal with `rgba(0, 0, 0,
+  0.72)`–`0.75` (`.onejob-overview-backdrop` 0.75, the menu sheet 0.75, the
+  quick pick and keyboard help 0.72, the overview shadow root's
+  `.onejob-keyboard-dialog::backdrop` and `.booking-dialog::backdrop` 0.72 and
+  0.75). Keep them that dark: a lighter veil made the week grid hard to tell
+  apart from the portal calendar behind it.
 - **Tests:** `tests/weekgrid.test.mjs` covers the week range, window growth, ownership,
   midnight splits, linked/own/reserved flags, capacity lanes, remaining-unit
-  booking and `slotAt`. The view is
+  booking and `slotAt`, plus a source-level guard that Yannik Kiosk transposes the
+  one shared renderer/model rather than growing a duplicate grid. The view is
   checked in `tests/fixture.html` (extra bookings for several machines): open it,
   click *Week view*, click a free slot to book and an own booking to cancel.
 

@@ -3,7 +3,7 @@
   "use strict";
 
   let helpId = 0;
-  const GLOBAL_KEYS = new Set(["o", "s", "c", "h", "d", "w", "p", "b", "k", "t", ",", "."]);
+  const GLOBAL_KEYS = new Set(["o", "s", "c", "h", "d", "w", "p", "b", "k", "t", "v", "y", ",", "."]);
   const FEATURE_GUIDE = [
     {
       title: "Resources and pins",
@@ -23,7 +23,7 @@
     },
     {
       title: "Caro Week View",
-      description: "Compare resources side by side by day; C opens it anywhere, restoring the last scope off the calendar. Switch scope and Day/Week views; , and . move by a period and T returns to today. Click free time to book or one of your own bookings to cancel. Press B to aim a slot with the arrow keys and Enter to book it.",
+      description: "Compare resources side by side by day. C opens the vertical Caro layout and Y the horizontal Yannik Kiosk layout from anywhere, restoring the last scope off the calendar; while the view is open they switch layouts, as does V for Caro. Switch scope and Day/Week with W/D; , and . move by a period and T returns to today. Click free time to book or one of your own bookings to cancel. Press B to aim a slot with the arrow keys and Enter to book it.",
     },
     {
       title: "Settings",

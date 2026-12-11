@@ -4,6 +4,8 @@
 
 .weekgrid {
   --wg-hour: 34px;
+  --wg-hour-width: 4rem;
+  --wg-lane: 1.75rem;
   --wg-axis: 3.2rem;
   --wg-col-min: 30px;
   --wg-day-min: 7rem;
@@ -330,15 +332,18 @@
   background-color: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
-.wg-day.is-past .wg-col {
+.wg-day.is-past .wg-col,
+.wg-hday.is-past .wg-col {
   cursor: default;
 }
 
-.wg-day.is-past .wg-col:hover {
+.wg-day.is-past .wg-col:hover,
+.wg-hday.is-past .wg-col:hover {
   background-color: transparent;
 }
 
 .wg-scroll.has-machine-colors .wg-name.is-machine-colored,
+.wg-scroll.has-machine-colors .wg-hname.is-machine-colored,
 .wg-scroll.has-machine-colors .wg-col.is-machine-colored {
   --wg-machine-surface: color-mix(
     in oklab,
@@ -354,12 +359,17 @@
 
 @media (forced-colors: active) {
   .wg-dayhead,
-  .wg-day {
+  .wg-day,
+  .wg-hdayhead,
+  .wg-hdaytitle,
+  .wg-hname,
+  .wg-hcell {
     background-color: Canvas;
     border-color: CanvasText;
   }
 
   .wg-scroll.has-machine-colors .wg-name.is-machine-colored,
+  .wg-scroll.has-machine-colors .wg-hname.is-machine-colored,
   .wg-scroll.has-machine-colors .wg-col.is-machine-colored {
     background-color: Canvas;
   }
@@ -369,12 +379,175 @@
   }
 
   .wg-col.is-aimed,
-  .wg-name.is-aimed {
+  .wg-name.is-aimed,
+  .wg-hname.is-aimed {
     background-color: Canvas;
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
 
+}
+
+
+/* ------------------------------------------------------------------ *
+ * Horizontal Yannik Kiosk layout: the same model transposed, time left→right
+ * ------------------------------------------------------------------ */
+
+.wg-scroll.is-horizontal {
+  --wg-axis: clamp(7.5rem, 20vw, 11rem);
+}
+
+.wg-scroll.is-horizontal.is-single {
+  --wg-lane: 4rem;
+}
+
+.wg-scroll.is-horizontal .wg {
+  width: 100%;
+  min-width: calc(var(--wg-axis) + var(--wg-hours) * var(--wg-hour-width));
+}
+
+.wg-h-head,
+.wg-hdayhead,
+.wg-hrow {
+  display: grid;
+  grid-template-columns: var(--wg-axis) minmax(calc(var(--wg-hours) * var(--wg-hour-width)), 1fr);
+}
+
+.wg-h-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.wg-h-corner,
+.wg-hdaytitle,
+.wg-hname {
+  position: sticky;
+  left: 0;
+}
+
+.wg-h-corner {
+  z-index: 7;
+  background: var(--surface);
+}
+
+.wg-h-axis {
+  display: grid;
+  grid-template-columns: repeat(var(--wg-hours), minmax(0, 1fr));
+  min-width: 0;
+  background-image: linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px, transparent 100%);
+  background-size: calc(100% / var(--wg-hours)) 100%;
+}
+
+.wg-h-hour {
+  min-width: 0;
+  padding: 0.35rem 0 0.3rem 0.3rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.wg-hday {
+  --wg-day-header-base: color-mix(in oklab, var(--surface), var(--muted) var(--wg-header-tint, 0%));
+  --wg-day-surface: var(--wg-day-header-base);
+  border-top: 2px solid var(--wg-day-divider);
+}
+
+.wg-hday:nth-child(1) { --wg-header-tint: 2%; }
+.wg-hday:nth-child(2) { --wg-header-tint: 3%; }
+.wg-hday:nth-child(3) { --wg-header-tint: 4%; }
+.wg-hday:nth-child(4) { --wg-header-tint: 5%; }
+.wg-hday:nth-child(5) { --wg-header-tint: 6%; }
+.wg-hday:nth-child(6) { --wg-header-tint: 7%; }
+.wg-hday:nth-child(7) { --wg-header-tint: 8%; }
+
+.wg-hday.is-weekend {
+  --wg-day-surface: color-mix(in oklab, var(--wg-day-header-base) 92%, var(--muted));
+}
+
+.wg-hday.is-today {
+  --wg-day-surface: color-mix(in oklab, var(--wg-day-header-base) 94%, var(--accent));
+}
+
+.wg-hdayhead {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--wg-day-surface);
+}
+
+.wg-hdaytitle {
+  z-index: 4;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.32rem 0.55rem;
+  border-right: 1px solid var(--line);
+  background: var(--wg-day-surface);
+  font-size: 0.78rem;
+}
+
+.wg-hdayfill {
+  min-width: 0;
+  background-image: linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px, transparent 100%);
+  background-size: calc(100% / var(--wg-hours)) 100%;
+}
+
+.wg-hday.is-today .wg-hdaytitle .wg-weekday,
+.wg-hday.is-today .wg-hdaytitle .wg-date {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.wg-hday.is-past .wg-hdaytitle {
+  opacity: 0.6;
+}
+
+.wg-hrow {
+  min-width: 0;
+}
+
+.wg-hname {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: calc(var(--wg-lanes) * var(--wg-lane));
+  padding: 0.2rem 0.55rem;
+  border-right: 1px solid var(--line);
+  background: var(--wg-day-surface);
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.15;
+}
+
+.wg-hname > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wg-hcell {
+  height: calc(var(--wg-lanes) * var(--wg-lane));
+  background-color: var(--wg-day-surface);
+  background-image: linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px, transparent 100%);
+  background-size: calc(100% / var(--wg-hours)) 100%;
+}
+
+.wg-hrow + .wg-hrow .wg-hname,
+.wg-hrow + .wg-hrow .wg-hcell {
+  border-top: 1px solid var(--line);
+}
+
+.wg-scroll.is-horizontal .wg-capacity-divider {
+  inset-block: auto;
+  inset-inline: 0;
+  height: 0;
+  border-inline-start: 0;
+  border-top: 1px dotted var(--line);
 }
 
 /* ------------------------------------------------------------------ *
@@ -414,14 +587,33 @@
   writing-mode: vertical-rl;
 }
 
-.wg-scroll.is-wide .wg-block {
+.wg-scroll.is-wide .wg-block,
+.wg-scroll.is-horizontal .wg-block {
   display: block;
 }
 
-.wg-scroll.is-wide .wg-block-name {
+.wg-scroll.is-wide .wg-block-name,
+.wg-scroll.is-horizontal .wg-block-name {
   max-height: none;
+  max-width: 100%;
   padding: 3px 5px;
   writing-mode: horizontal-tb;
+}
+
+.wg-scroll.is-horizontal .wg-block {
+  min-width: 3px;
+}
+
+.wg-scroll.is-horizontal .wg-block.continues-before {
+  border-radius: 0 3px 3px 0;
+}
+
+.wg-scroll.is-horizontal .wg-block.continues-after {
+  border-radius: 3px 0 0 3px;
+}
+
+.wg-scroll.is-horizontal .wg-block.continues-before.continues-after {
+  border-radius: 0;
 }
 
 .wg-block.is-mine {
@@ -465,7 +657,8 @@
   border-bottom-right-radius: 0;
 }
 
-.wg-day.is-past .wg-block {
+.wg-day.is-past .wg-block,
+.wg-hday.is-past .wg-block {
   opacity: 0.7;
 }
 
@@ -548,7 +741,33 @@
   background-color: color-mix(in oklab, var(--accent) 14%, var(--wg-machine-surface));
 }
 
-.wg-scroll .wg-names .wg-name.is-aimed {
+.wg-scroll .wg-names .wg-name.is-aimed,
+.wg-scroll .wg-hname.is-aimed {
   background-color: var(--accent);
   color: var(--surface, #fff);
+}
+
+.wg-scroll.is-horizontal .wg-event {
+  top: 0;
+  right: auto;
+  bottom: 0;
+}
+
+.wg-scroll.is-horizontal .wg-now {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  width: 2px;
+  height: auto;
+  margin: 0 0 0 -1px;
+}
+
+.wg-scroll.is-horizontal .wg-ghost,
+.wg-scroll.is-horizontal .wg-cursor {
+  top: 1px;
+  right: auto;
+  bottom: 1px;
+  height: auto;
+  min-width: 3px;
+  min-height: 0;
 }
