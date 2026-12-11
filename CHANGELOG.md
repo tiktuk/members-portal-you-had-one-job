@@ -20,6 +20,14 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ### Added
 
+- **Where is Paul?**, an Easter egg at the bottom of the One Job menu. A
+  full-screen radar console sweeps a glowing beam over the workshop while Paul
+  and a few members move around it; every blip lights up under the beam and
+  fades away again until the next pass, all in the same colour so only the
+  legend tells them apart. Paul keeps a step ahead, because he is busy fixing
+  one. **Ping** re-scans the room and **Pause** stops the sweep. The scope
+  pauses in a background tab and starts on a still frame, with a Play button,
+  when the system asks for reduced motion.
 - **Yannik Kiosk View**, a horizontal layout for the category week grid. The
   header's layout switch (or `v`/`y`) transposes the same model: days and
   resource lanes run downwards while time runs left to right. The choice is

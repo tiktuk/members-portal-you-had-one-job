@@ -64,6 +64,8 @@
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><path d="m10 8 5 4-5 4z"></path></svg>';
   const NOTES_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M9 13h6"></path><path d="M9 17h6"></path></svg>';
+  const RADAR_ICON =
+    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.2" fill="currentColor"></circle><path d="M12 3v2.5"></path><path d="M12 18.5V21"></path><path d="M3 12h2.5"></path><path d="M18.5 12H21"></path></svg>';
   const PIN_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>';
   const PIN_FILLED_ICON =
@@ -1235,6 +1237,16 @@
         onSelect: () => startFeatureTour(),
       }),
     );
+    // The Easter egg sits last, after everything useful.
+    support.appendChild(
+      menuAction({
+        label: cfg.radar?.label || "Where is Paul?",
+        icon: RADAR_ICON,
+        title: "Find Paul. Good luck.",
+        className: "onejob-menu-action-paul",
+        onSelect: () => openRadarOverlay(),
+      }),
+    );
     content.appendChild(support);
 
     return content;
@@ -1532,6 +1544,20 @@
       stylesheets: ["overview.css", "stats.css"],
       ariaModal: !fromTour,
       mount: (root, viewOptions) => globalThis.OneJobStatsView.mount(root, { ...viewOptions, scope }),
+    });
+  }
+
+  /**
+   * The Easter egg: a radar where Paul keeps one step ahead of the members
+   * looking for him. Deliberately no keyboard shortcut — it is a menu find.
+   */
+  function openRadarOverlay() {
+    if (activeOverlay?.kind === "radar" || !globalThis.OneJobRadarView) return;
+    openOverlay({
+      kind: "radar",
+      label: cfg.radar?.label || "Where is Paul?",
+      stylesheets: ["overview.css", "radar.css"],
+      mount: (root, viewOptions) => globalThis.OneJobRadarView.mount(root, viewOptions),
     });
   }
 

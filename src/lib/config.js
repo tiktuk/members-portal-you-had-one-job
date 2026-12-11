@@ -236,6 +236,18 @@
       resourceParam: "onejob-resource",
     },
 
+    /**
+     * "Where is Paul?" — the Easter egg at the bottom of the One Job menu. A
+     * radar scope where Paul wanders between machines and a few members chase
+     * him; he is always a moment ahead. The movement tunables (speeds, turning,
+     * the minimum gap he keeps) live in lib/radar.js.
+     */
+    radar: {
+      label: "Where is Paul?",
+      /** Members looking for him. */
+      seekers: 3,
+    },
+
     cache: {
       /** Resource groups change rarely; six hours keeps the menu instant. */
       groupsTtlMs: 6 * 60 * 60 * 1000,

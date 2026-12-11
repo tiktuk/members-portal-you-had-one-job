@@ -1,0 +1,323 @@
+/* "Where is Paul?" — the radar scope's own styles. Loaded after overview.css
+   in the same shadow root, so the palette and buttons come from there. The
+   console fills the overlay: the scope takes the smaller screen dimension and
+   the title, controls and legend float over it. */
+
+.radar {
+  /* The scope is a dark screen in both themes, like the radar it imitates. */
+  --radar-paul: #ffb27a;
+  --radar-screen: #05080a;
+  --radar-line: rgba(255, 122, 51, 0.34);
+}
+
+.radar.is-panel {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: radial-gradient(circle at 50% 46%, #0c1317 0%, #060a0d 58%, #030506 100%);
+}
+
+/* A faint console grid behind the scope. */
+.radar.is-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 46px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 46px);
+  pointer-events: none;
+}
+
+.radar-main {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.4rem, 1.1vmin, 0.9rem);
+  min-height: 0;
+}
+
+.radar-stage {
+  width: min(100%, calc(100dvh - 3rem));
+  max-width: 100%;
+}
+
+.radar-scope {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 122, 51, 0.07), transparent 62%),
+    radial-gradient(circle at 50% 50%, #0d1510 0%, var(--radar-screen) 76%);
+  box-shadow:
+    inset 0 0 5rem rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 122, 51, 0.24),
+    0 0 4rem rgba(255, 122, 51, 0.1);
+}
+
+/* CRT scanlines over the glass, under the beam and the blips. */
+.radar-scope::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.radar-grid,
+.radar-grid svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.radar-ring {
+  fill: none;
+  stroke: var(--radar-line);
+  stroke-width: 0.5;
+}
+
+.radar-rim {
+  stroke: rgba(255, 122, 51, 0.5);
+  stroke-width: 0.8;
+}
+
+.radar-axis {
+  fill: none;
+  stroke: rgba(255, 122, 51, 0.2);
+  stroke-width: 0.35;
+}
+
+.radar-tick {
+  stroke: rgba(255, 122, 51, 0.3);
+  stroke-width: 0.5;
+}
+
+.radar-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 122, 51, 0) 0deg 272deg,
+    rgba(255, 122, 51, 0.06) 296deg,
+    rgba(255, 122, 51, 0.18) 326deg,
+    rgba(255, 122, 51, 0.42) 352deg,
+    rgba(255, 122, 51, 0.62) 360deg
+  );
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* The leading edge of the beam, which the conic gradient ends on. */
+.radar-sweep::after {
+  content: "";
+  position: absolute;
+  top: 1.5%;
+  bottom: 50%;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, rgba(255, 200, 158, 0.98), rgba(255, 122, 51, 0.08));
+  box-shadow:
+    0 0 0.6rem 0.1rem rgba(255, 122, 51, 0.6),
+    0 0 2rem 0.3rem rgba(255, 122, 51, 0.18);
+}
+
+.radar-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  /* Every blip looks the same; the legend is the only thing that names Paul. */
+  color: var(--radar-paul);
+  background: currentColor;
+  /* Centre the dot, then move it from the middle; transforms stay composited. */
+  transform: translate(-50%, -50%) translate(var(--dx, 0px), var(--dy, 0px));
+  /* Phosphor: bright under the beam, fading until the next pass. */
+  opacity: calc(0.06 + var(--charge, 0) * 0.94);
+  filter: drop-shadow(0 0 calc(2px + var(--charge, 0) * 6px) currentColor);
+  transition: opacity 0.08s linear;
+  will-change: transform, opacity;
+}
+
+.radar-dot::before {
+  content: "";
+  position: absolute;
+  inset: -0.7rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0%, transparent 66%);
+  opacity: calc(var(--charge, 0) * 0.55);
+  transform: scale(calc(0.5 + var(--charge, 0) * 0.8));
+  pointer-events: none;
+}
+
+/* The console chrome: title top-left, controls top-right, legend bottom. */
+.radar-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(0.7rem, 2vmin, 1.5rem);
+  background: linear-gradient(
+    to bottom,
+    rgba(3, 6, 8, 0.72) 0%,
+    rgba(3, 6, 8, 0) 13%,
+    rgba(3, 6, 8, 0) 82%,
+    rgba(3, 6, 8, 0.78) 100%
+  );
+  pointer-events: none;
+}
+
+.radar-hud-top,
+.radar-hud-bottom {
+  pointer-events: auto;
+}
+
+.radar-hud-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.radar-heading h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.05rem, 2.2vmin, 1.55rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+}
+
+.radar-subtitle {
+  margin: 0.2rem 0 0;
+  max-width: 22rem;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.8rem;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+}
+
+.radar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.radar-hud .button {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(8, 12, 16, 0.68);
+  color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.radar-hud .button:hover,
+.radar-hud .button:focus-visible {
+  border-color: var(--radar-paul);
+  background: rgba(255, 122, 51, 0.14);
+  color: var(--radar-paul);
+}
+
+.radar-hud .button:focus-visible {
+  outline: 2px solid var(--radar-paul);
+  outline-offset: 2px;
+}
+
+.radar-hud-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 1.4rem;
+}
+
+.radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.1rem;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.8rem;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.radar-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.radar-swatch {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--radar-paul);
+  box-shadow: 0 0 0.5rem rgba(255, 122, 51, 0.7);
+}
+
+.radar-note {
+  max-width: 30rem;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  text-align: center;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.radar-note-motion {
+  padding: 0.35rem 0.7rem;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border-radius: 0.5rem;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.radar-ping {
+  gap: 0.35rem;
+}
+
+.radar-pause {
+  min-width: 4.2rem;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .radar-hud {
+    padding: 0.7rem;
+  }
+
+  .radar-heading h1 {
+    font-size: 1.05rem;
+  }
+
+  .radar-subtitle {
+    font-size: 0.75rem;
+  }
+
+  /* The legend explains the dots; the long note would cover the scope. */
+  .radar-note:not(.radar-note-motion) {
+    display: none;
+  }
+
+  .radar-actions .button {
+    padding: 0.4rem 0.65rem;
+  }
+}

@@ -77,10 +77,10 @@ dashboard's notes field and, if they need to live on disk, into
 - `src/manifest.json` — MV3 manifest; content scripts load `lib/config.js`,
   `lib/url.js`, `lib/keyboard-shortcuts.js`, `lib/resource-picker.js`,
   `lib/groups.js`, `lib/overview.js`, `lib/stats.js`, `lib/weekgrid.js`,
-  `lib/booking-dialog.js`, `lib/overview-view.js`, `lib/stats-view.js`,
-  `lib/weekgrid-view.js`, `lib/tour.js`, `lib/release-notes.js` and
-  `lib/release-notes-view.js` **before** `content.js` (classic scripts, shared
-  via `globalThis`).
+  `lib/radar.js`, `lib/booking-dialog.js`, `lib/overview-view.js`,
+  `lib/stats-view.js`, `lib/weekgrid-view.js`, `lib/radar-view.js`,
+  `lib/tour.js`, `lib/release-notes.js` and `lib/release-notes-view.js`
+  **before** `content.js` (classic scripts, shared via `globalThis`).
 - `src/lib/config.js` — all tunables (labels, API host, type slugs, cache TTL).
 - `src/lib/url.js` — booking URL parsing/rewriting and resource image URLs;
   used by both worlds.
@@ -102,10 +102,15 @@ dashboard's notes field and, if they need to live on disk, into
   week, per-day per-resource blocks, hour window, own/linked/reserved flags,
   Luma bands) plus `slotAt` (what a click on a column means); pure, loaded by
   the content script and the tests.
+- `src/lib/radar.js` — the "Where is Paul?" model: Paul wanders a unit disc,
+  seekers chase a lagged aim, and a `minGap` keeps him ahead; seeded and pure,
+  loaded by the content script and the tests.
 - `src/lib/booking-dialog.js` — the booking and cancel dialogs as
   `OneJobBookingDialog.create(host)`; shared by the overview and the week view.
 - `src/lib/weekgrid-view.js` — the category week view UI as
   `OneJobWeekGridView.mount(root, { scope })`; only mounted in the overlay.
+- `src/lib/radar-view.js` — the radar UI as `OneJobRadarView.mount(root)`: the
+  scope, dots, sweep, legend and the rAF loop; only mounted in the overlay.
 - `src/lib/overview-view.js` — the overview UI (shell, fetching, rendering) as
   `OneJobOverviewView.mount(root, { variant: "page" | "panel" })`; shared by the
   standalone page and the in-portal overlay.
@@ -130,8 +135,8 @@ dashboard's notes field and, if they need to live on disk, into
 - `src/content.js` — isolated world: initial list→calendar rewrite, nav menu,
   group/resource fetching and caching, pins (the strip and the menu's pin
   buttons), the pins strip, the day grid under it, settings, the shared overlay
-  shell and both overlays (pinned overview and resource statistics), and the
-  after-update "what's new" dialog.
+  shell and its overlays (pinned overview, resource statistics, the radar
+  Easter egg), and the after-update "what's new" dialog.
 - `src/page.js` — page world: `history.pushState`/`replaceState` patch, the
   explicit-list detection, the single-resource calendar (XHR payload filter
   + group-filter bypass), and the `navigator.geolocation` block.
@@ -145,6 +150,8 @@ dashboard's notes field and, if they need to live on disk, into
 - `src/stats.css` — the statistics screen's own styles, loaded after
   `overview.css` in the same shadow root so it can reuse the palette, header,
   buttons, notices and footer.
+- `src/radar.css` — the radar scope's own styles, also loaded after
+  `overview.css`; the scope stays a dark screen in both themes.
 - `src/popup.*` — toolbar settings UI (nine toggles, the tour replay row, the
   release-notes row and version, group cache status, link to the pinned
   overview).
@@ -1117,6 +1124,43 @@ dashboard's notes field and, if they need to live on disk, into
   store counts it as seen. The dev server cannot answer the portal route the
   availability step navigates to, so `?onejob-resource=<id>` is how the post-resume
   state is checked. `tests/screenshots.html` always marks it seen.
+
+## Where is Paul? (Easter egg)
+
+- The last row of the One Job menu's support section opens a radar scope
+  (`openRadarOverlay()` → `kind: "radar"`, stylesheets `overview.css` +
+  `radar.css`). Deliberately no keyboard shortcut: it is a menu find, not a
+  feature to advertise, and adding one would spend a global key on it.
+- `lib/radar.js` is the whole behaviour: Paul wanders a unit disc, each seeker
+  steers at a lagged copy of his position (`seekerLag`), and `keepPaulAhead()`
+  slides Paul to exactly `minGap` from any seeker that gets closer. That last
+  step is the invariant the joke rests on — `tests/radar.test.mjs` runs 180 s
+  for several seeds and asserts nobody ever closes the gap. Positions are
+  clamped inside `options.radius`, so dots never touch the rim.
+- The model is seeded and deterministic (`create({ seed })`); `Ping` calls
+  `scatter()` to re-deal the room. `blipCharge()` gives every dot the same
+  phosphor decay: 1 as the beam crosses it, then `exp(-since/persistence)`
+  until the next pass. `angleOf()` measures clockwise from 12 o'clock so a
+  blip peaks exactly under the beam (a conic gradient starts at the top too;
+  plain `atan2(y, x)` would be a quarter turn out). Paul and the members fade
+  and glow identically and share one colour; only the legend names him, and
+  there is no label on his dot.
+- `lib/radar-view.js` draws the SVG rings, the rotating conic-gradient beam and
+  the dots from `requestAnimationFrame`; dots move with `transform` (not
+  `left`/`top`) so the loop stays on the compositor, and their glow comes from
+  a `--charge` custom property set from `blipCharge()`. The console fills the
+  overlay: the scope takes `min(100%, 100dvh - 3rem)` and the title, controls
+  and legend float over it in `.radar-hud`, with a scrim so the chrome stays
+  readable. The Pause/Play button is the required stop control for an
+  animation that runs on its own; the loop also pauses on `visibilitychange`.
+  Under `prefers-reduced-motion: reduce` it starts paused on a single static
+  frame with every blip held at a readable charge (a note, a working Ping and
+  the Play opt-in). Keep the loop's `dt` clamped — a backgrounded tab must not
+  age the model by the whole gap.
+- The view is mounted only in the portal overlay, so it is checked in
+  `tests/fixture.html`: open the One Job menu, click **Where is Paul?**, and try
+  both the dropdown and the narrow-window sheet. There is no store screenshot
+  and no popup row for it.
 
 ## Release notes
 

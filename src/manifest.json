@@ -41,10 +41,12 @@
         "lib/overview.js",
         "lib/stats.js",
         "lib/weekgrid.js",
+        "lib/radar.js",
         "lib/booking-dialog.js",
         "lib/overview-view.js",
         "lib/stats-view.js",
         "lib/weekgrid-view.js",
+        "lib/radar-view.js",
         "lib/tour.js",
         "lib/release-notes.js",
         "lib/release-notes-view.js",
@@ -56,7 +58,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["lib/config.js", "lib/url.js", "lib/keyboard-shortcuts.js", "page.js", "overview.html", "overview.css", "stats.css", "weekgrid.css", "release-notes.html"],
+      "resources": ["lib/config.js", "lib/url.js", "lib/keyboard-shortcuts.js", "page.js", "overview.html", "overview.css", "stats.css", "weekgrid.css", "radar.css", "release-notes.html"],
       "matches": ["https://members.motionlab.berlin/*"]
     }
   ]

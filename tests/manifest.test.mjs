@@ -95,10 +95,12 @@ test("content script loads shared libraries before itself", () => {
     "lib/overview.js",
     "lib/stats.js",
     "lib/weekgrid.js",
+    "lib/radar.js",
     "lib/booking-dialog.js",
     "lib/overview-view.js",
     "lib/stats-view.js",
     "lib/weekgrid-view.js",
+    "lib/radar-view.js",
     "lib/tour.js",
     "lib/release-notes.js",
     "lib/release-notes-view.js",
@@ -122,6 +124,7 @@ test("the overlay stylesheets are web accessible to the shadow roots", () => {
   assert.ok(resources.includes("overview.css"));
   assert.ok(resources.includes("stats.css"));
   assert.ok(resources.includes("weekgrid.css"));
+  assert.ok(resources.includes("radar.css"));
 });
 
 test("popup loads the shared config", () => {
