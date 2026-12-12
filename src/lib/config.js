@@ -238,14 +238,14 @@
 
     /**
      * "Where is Paul?" — the Easter egg at the bottom of the One Job menu. A
-     * radar scope where Paul wanders between machines and a few members chase
-     * him; he is always a moment ahead. The movement tunables (speeds, turning,
-     * the minimum gap he keeps) live in lib/radar.js.
+     * radar scope where Paul leads a boids flock of members around the
+     * workshop. The movement tunables (speeds, weights, the flock's turning
+     * circle) live in lib/radar.js.
      */
     radar: {
       label: "Where is Paul?",
-      /** Members looking for him. */
-      seekers: 3,
+      /** Members in the flock. */
+      seekers: 14,
     },
 
     cache: {

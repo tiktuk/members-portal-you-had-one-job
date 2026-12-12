@@ -102,9 +102,9 @@ dashboard's notes field and, if they need to live on disk, into
   week, per-day per-resource blocks, hour window, own/linked/reserved flags,
   Luma bands) plus `slotAt` (what a click on a column means); pure, loaded by
   the content script and the tests.
-- `src/lib/radar.js` — the "Where is Paul?" model: Paul wanders a unit disc,
-  seekers chase a lagged aim, and a `minGap` keeps him ahead; seeded and pure,
-  loaded by the content script and the tests.
+- `src/lib/radar.js` — the "Where is Paul?" model: Paul leads a boids flock
+  (separation, alignment, cohesion) around the scope; seeded and pure, loaded
+  by the content script and the tests.
 - `src/lib/booking-dialog.js` — the booking and cancel dialogs as
   `OneJobBookingDialog.create(host)`; shared by the overview and the week view.
 - `src/lib/weekgrid-view.js` — the category week view UI as
@@ -1131,20 +1131,26 @@ dashboard's notes field and, if they need to live on disk, into
   (`openRadarOverlay()` → `kind: "radar"`, stylesheets `overview.css` +
   `radar.css`). Deliberately no keyboard shortcut: it is a menu find, not a
   feature to advertise, and adding one would spend a global key on it.
-- `lib/radar.js` is the whole behaviour: Paul wanders a unit disc, each seeker
-  steers at a lagged copy of his position (`seekerLag`), and `keepPaulAhead()`
-  slides Paul to exactly `minGap` from any seeker that gets closer. That last
-  step is the invariant the joke rests on — `tests/radar.test.mjs` runs 180 s
-  for several seeds and asserts nobody ever closes the gap. Positions are
-  clamped inside `options.radius`, so dots never touch the rim.
+- `lib/radar.js` is a boids model: Paul is the leading bird touring random
+  waypoints on the outer half of the scope, and every member separates, aligns
+  and gathers with its neighbours while steering after a point just behind him
+  (with velocity matching, so the flock trails instead of stopping and
+  starting). Separation is deliberately soft, so blips may overlap and merge.
+  Each bird has its own perception radius, speed, follow distance, alignment
+  and cohesion factors, which lets subgroups form, drift apart and merge again
+  instead of moving as one rigid block. Nothing is scripted and collisions are
+  not prevented — the flock is emergent. `tests/radar.test.mjs` checks that it
+  stays together behind him, remains aligned, keeps moving and never leaves the
+  disc. Dots turn back at `edgeRadius` and are clamped inside `options.radius`.
 - The model is seeded and deterministic (`create({ seed })`); `Ping` calls
   `scatter()` to re-deal the room. `blipCharge()` gives every dot the same
   phosphor decay: 1 as the beam crosses it, then `exp(-since/persistence)`
   until the next pass. `angleOf()` measures clockwise from 12 o'clock so a
   blip peaks exactly under the beam (a conic gradient starts at the top too;
   plain `atan2(y, x)` would be a quarter turn out). Paul and the members fade
-  and glow identically and share one colour; only the legend names him, and
-  there is no label on his dot.
+  and glow identically and share one colour; Paul's dot is a little larger
+  (`.radar-dot.is-paul`), the legend's first swatch matches it, and there is no
+  label on his dot.
 - `lib/radar-view.js` draws the SVG rings, the rotating conic-gradient beam and
   the dots from `requestAnimationFrame`; dots move with `transform` (not
   `left`/`top`) so the loop stays on the compositor, and their glow comes from

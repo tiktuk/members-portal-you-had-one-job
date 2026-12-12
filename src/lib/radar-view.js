@@ -184,7 +184,7 @@
     const bottom = el("div", "radar-hud-bottom");
     const legend = el("div", "radar-legend");
     legend.append(
-      legendItem("Paul"),
+      legendItem("Paul", "is-paul"),
       legendItem(`${state.model.seekers.length} members looking for him`),
     );
     bottom.appendChild(legend);
@@ -238,9 +238,9 @@
     return node;
   }
 
-  function legendItem(label) {
+  function legendItem(label, className = "") {
     const item = el("span", "radar-legend-item");
-    item.append(el("span", "radar-swatch"), el("span", null, label));
+    item.append(el("span", `radar-swatch ${className}`.trim()), el("span", null, label));
     return item;
   }
 
