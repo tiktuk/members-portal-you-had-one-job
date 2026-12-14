@@ -24,14 +24,22 @@
     maxForce: 0.9,
     /** Neighbours inside this distance align and pull together. */
     perceptionRadius: 0.3,
-    separationRadius: 0.075,
+    separationRadius: 0.11,
     separationWeight: 0.8,
     alignmentWeight: 1.2,
     cohesionWeight: 0.3,
-    /** How strongly a boid steers after Paul, the leading bird. */
-    seekWeight: 0.9,
-    /** They aim this far behind him, so the flock trails instead of piling on. */
-    followDistance: 0.24,
+    /** How strongly a boid steers after whoever is ahead of it. */
+    seekWeight: 0.4,
+    /** They aim this far behind, so the flock trails instead of piling on. */
+    followDistance: 0.5,
+    /**
+     * Per-second chance that a boid loses heart and stops chasing for
+     * `hangBackMin`–`hangBackMax` seconds, which keeps the crowd from
+     * collapsing into one tight knot.
+     */
+    hangBackChance: 0.04,
+    hangBackMin: 1.5,
+    hangBackMax: 5,
     /** Close the gap fast when far, but never stop dead when near. */
     arriveRadius: 0.2,
     /** A drifting heading so the flock curls and streams instead of marching. */
@@ -106,6 +114,11 @@
         // drift apart and merge again instead of moving as one rigid block.
         alignmentFactor: 0.7 + rng() * 0.6,
         cohesionFactor: 0.6 + rng() * 0.8,
+        // Some people lose heart now and then: they drop out of the chase for
+        // a few seconds, drift, and pick the trail up again afterwards.
+        hangsBack: false,
+        hangBackFor: 0,
+        hangBackChance: o.hangBackChance * (0.4 + rng() * 1.2),
       });
     }
 
@@ -144,6 +157,8 @@
       pickWaypoint(state);
     }
 
+    for (const boid of state.seekers) updateHangBack(state, boid, dt);
+
     // Forces are computed from this frame's positions, then everyone moves
     // together — the usual boids order, and what makes the flock coherent.
     const paulForce = leaderForce(state, dt);
@@ -154,6 +169,18 @@
       applyForce(boid, forces[index], boid.maxSpeed, o.maxForce, o.radius, dt);
     });
     return state;
+  }
+
+  /** Whether a boid drops out of the chase this frame, and when it rejoins. */
+  function updateHangBack(state, boid, dt) {
+    const o = state.options;
+    boid.hangBackFor -= dt;
+    if (boid.hangBackFor > 0) return;
+    boid.hangBackFor = 0;
+    boid.hangsBack = state.rng() < boid.hangBackChance * dt;
+    if (boid.hangsBack) {
+      boid.hangBackFor = o.hangBackMin + state.rng() * (o.hangBackMax - o.hangBackMin);
+    }
   }
 
   function leaderForce(state, dt) {
@@ -236,12 +263,14 @@
       fy += cohesionSteerY * o.cohesionWeight * boid.cohesionFactor;
     }
 
-    // The point of the flock: follow the leading bird, aiming a little behind
-    // him and matching his velocity, so the members trail as a flock instead
-    // of piling onto his dot.
-    const [seekX, seekY] = follow(state, boid);
-    fx += seekX * o.seekWeight;
-    fy += seekY * o.seekWeight;
+    // Follow whoever is nearest ahead, falling back to Paul when nobody is in
+    // sight. Each boid copies a different neighbour, so the flock strings out
+    // into several groups instead of collapsing onto one.
+    if (!boid.hangsBack) {
+      const [seekX, seekY] = follow(state, boid, neighbourAhead(state, boid) || state.paul);
+      fx += seekX * o.seekWeight;
+      fy += seekY * o.seekWeight;
+    }
 
     boid.wander = wrap(boid.wander + (state.rng() - 0.5) * o.wanderRate * dt);
     fx += Math.cos(boid.wander) * o.wanderForce;
@@ -262,14 +291,32 @@
     return [(dx / distance) * maxSpeed - dot.vx, (dy / distance) * maxSpeed - dot.vy];
   }
 
+  /** The nearest boid in sight that is ahead of `boid`, or null. */
+  function neighbourAhead(state, boid) {
+    let nearest = null;
+    let nearestDistance = Infinity;
+    for (const other of state.seekers) {
+      if (other === boid || other.hangsBack) continue;
+      const dx = other.x - boid.x;
+      const dy = other.y - boid.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= boid.perception || distance >= nearestDistance) continue;
+      // Ahead means further along `boid`'s own heading.
+      if (dx * boid.vx + dy * boid.vy <= 0) continue;
+      nearest = other;
+      nearestDistance = distance;
+    }
+    return nearest;
+  }
+
   /**
-   * Follow the leader: aim at a point just behind Paul and try to move at his
+   * Follow the leader: aim at a point just behind it and try to move at its
    * velocity, easing off as the boid arrives. Velocity matching is what keeps
-   * the flock moving with him instead of stopping and starting.
+   * the flock moving with it instead of stopping and starting.
    */
-  function follow(state, boid) {
+  function follow(state, boid, leader = state.paul) {
     const o = state.options;
-    const paul = state.paul;
+    const paul = leader;
     const paulSpeed = Math.hypot(paul.vx, paul.vy);
     let targetX = paul.x;
     let targetY = paul.y;

@@ -22,17 +22,18 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 - **Where is Paul?**, an Easter egg at the bottom of the One Job menu. A
   full-screen radar console sweeps a glowing beam over the workshop while Paul
-  leads a flock of dots around it: they separate, align and gather like birds,
-  trailing him across the whole scope without any scripted path. Every blip
-  lights up under the beam and fades away again until the next pass, all in
-  the same colour; Paul's is a little larger, because he is very tall.
-  The legend sits under the title and claims a random 1–200 people are looking
-  for him each time it opens, with one dot per person; past 80 they are
-  thinned, each remaining blip standing for a handful and drawn a little
-  larger. **G** opens it from anywhere on the portal,
-  **Ping** re-scans the room and **Pause** stops the sweep. The scope pauses in
-  a background tab and starts on a still frame, with a Play button, when the
-  system asks for reduced motion.
+  leads a flock of dots around it: each one follows whoever is nearest ahead
+  instead of Paul himself, so the crowd spreads out and keeps splitting into
+  smaller groups and merging again, and now and then somebody loses heart and
+  drops back before picking the trail up. Every blip lights up under the beam
+  and fades away again until the next pass, all in the same colour; Paul's is
+  a little larger, because he is very tall. The legend sits under the title and
+  claims a random 1–200 people are looking for him each time it opens, with one
+  dot per person; past 80 they are thinned, each remaining blip standing for a
+  handful and drawn a little larger. **G** opens it from anywhere on the
+  portal, and the console keeps only a close button. The scope pauses in a
+  background tab and starts on a still frame, with a notice, when the system
+  asks for reduced motion.
 - **Yannik Kiosk View**, a horizontal layout for the category week grid. The
   header's layout switch (or `v`/`y`) transposes the same model: days and
   resource lanes run downwards while time runs left to right. The choice is

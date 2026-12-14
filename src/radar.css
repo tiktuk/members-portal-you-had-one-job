@@ -305,15 +305,6 @@
   color: rgba(255, 255, 255, 0.66);
 }
 
-.radar-ping {
-  gap: 0.35rem;
-}
-
-.radar-pause {
-  min-width: 4.2rem;
-  justify-content: center;
-}
-
 @media (max-width: 640px) {
   .radar-hud {
     padding: 0.7rem;

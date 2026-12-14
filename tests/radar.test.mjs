@@ -50,21 +50,61 @@ test("the model is deterministic per seed", () => {
   assert.notEqual(one.paul.x, other.paul.x);
 });
 
-test("the flock stays together behind Paul", () => {
+/** Groups of boids whose nearest neighbour is closer than `gap`. */
+function groupCount(boids, gap) {
+  const parent = boids.map((_, index) => index);
+  const find = (index) => (parent[index] === index ? index : (parent[index] = find(parent[index])));
+  for (let a = 0; a < boids.length; a += 1) {
+    for (let b = a + 1; b < boids.length; b += 1) {
+      if (radar.distanceTo(boids[a], boids[b]) < gap) parent[find(a)] = find(b);
+    }
+  }
+  return new Set(boids.map((_, index) => find(index))).size;
+}
+
+test("the flock follows Paul in loose groups instead of one tight knot", () => {
   const state = radar.create({ seed: 7 });
   const before = meanDistanceToPaul(state);
   run(state, 40);
   const after = meanDistanceToPaul(state);
 
-  assert.ok(after < before, `the flock did not close on Paul (${before} -> ${after})`);
-  assert.ok(after < 0.55, "the flock must not lose him");
+  // The crowd spreads out on purpose, so it starts tighter than it ends; what
+  // matters is that it stays near Paul and keeps trailing him.
+  assert.ok(after < 1.2, `the flock lost Paul (${before} -> ${after})`);
 
   const centre = centreOf(state.seekers);
   const spread = mean(state.seekers.map((boid) => Math.hypot(boid.x - centre.x, boid.y - centre.y)));
-  assert.ok(spread < 0.3, `the flock is too loose (${spread})`);
+  assert.ok(spread > 0.35, `the flock is still one dense knot (${spread})`);
+  assert.ok(spread < 0.9, `the flock has fallen apart (${spread})`);
+
+  const nearest = mean(state.seekers.map((boid) => {
+    const others = state.seekers.filter((other) => other !== boid);
+    return Math.min(...others.map((other) => radar.distanceTo(boid, other)));
+  }));
+  assert.ok(nearest > 0.05, `the people are crowding each other (${nearest})`);
 
   const paulToCentre = Math.hypot(state.paul.x - centre.x, state.paul.y - centre.y);
   assert.ok(paulToCentre > 0.05, `Paul should lead the flock, not sit in its centre (${paulToCentre})`);
+});
+
+test("the crowd splits into sub-flocks and some people hang back", () => {
+  const state = radar.create({ seekers: 40, seed: 11 });
+  let hungBack = false;
+  let groups = 0;
+  for (let frame = 0; frame < 60 * 40; frame += 1) {
+    radar.step(state, 1 / 60);
+    if (state.seekers.some((boid) => boid.hangsBack)) hungBack = true;
+    if (frame % 60 === 0) groups += groupCount(state.seekers, 0.3) > 1 ? 1 : 0;
+  }
+  assert.ok(hungBack, "nobody ever loses heart");
+  assert.ok(groups > 0, "the crowd never splits into separate groups");
+});
+
+test("people follow the neighbour ahead, not Paul directly", () => {
+  const model = readFileSync(join(root, "src", "lib", "radar.js"), "utf8");
+  assert.match(model, /follow\(state, boid, neighbourAhead\(state, boid\) \|\| state\.paul\)/);
+  assert.match(model, /function neighbourAhead\(state, boid\)/);
+  assert.match(model, /hangBackChance/);
 });
 
 test("the flock flies in the same direction and keeps moving", () => {
@@ -82,7 +122,9 @@ test("the flock flies in the same direction and keeps moving", () => {
       return Math.abs(difference);
     }),
   );
-  assert.ok(misalignment < 0.5, `the flock is not aligned (${misalignment} rad)`);
+  // Loose groups turn independently, so this is far gentler than a single
+  // tight flock would allow; it still catches a crowd flying at random.
+  assert.ok(misalignment < 0.75, `the flock is not aligned (${misalignment} rad)`);
 
   const speed = mean(state.seekers.map((boid) => Math.hypot(boid.vx, boid.vy)));
   assert.ok(speed > 0.02, `the flock stalled (${speed})`);
@@ -144,7 +186,7 @@ test("the sweep turns, and scatter deals a new room", () => {
 
 test("the radar can be paused and honours reduced motion", () => {
   const view = readFileSync(join(root, "src", "lib", "radar-view.js"), "utf8");
-  assert.match(view, /radar-pause/);
+  assert.doesNotMatch(view, /radar-pause|radar-ping/);
   assert.match(view, /prefers-reduced-motion: reduce/);
   assert.match(view, /function setPaused/);
   assert.match(view, /requestAnimationFrame/);

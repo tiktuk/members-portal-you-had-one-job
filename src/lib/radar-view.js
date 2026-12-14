@@ -23,8 +23,6 @@
     sweep: null,
     paul: null,
     seekers: [],
-    ping: null,
-    pauseButton: null,
     motionNote: null,
     frame: 0,
     last: 0,
@@ -98,15 +96,15 @@
     ui.onVisibilityChange = onVisibilityChange;
     ui.doc.addEventListener("visibilitychange", ui.onVisibilityChange);
     listenForMotionChange();
-    // Reduced motion starts on a still frame; the Play button opts in.
+    // Reduced motion starts on a still frame; a fresh scan is drawn on open
+    // and when the system asks for reduced motion.
     ui.paused = state.reducedMotion;
-    syncPauseButton();
+    syncMotionNote();
     if (!ui.paused) start();
     else render();
 
     return {
       destroy,
-      ping: ping,
       pause: () => setPaused(true),
       resume: () => setPaused(false),
       isRunning: () => ui.running,
@@ -127,8 +125,6 @@
     ui.sweep = null;
     ui.paul = null;
     ui.seekers = [];
-    ui.ping = null;
-    ui.pauseButton = null;
     ui.motionNote = null;
     ui.frame = 0;
     ui.last = 0;
@@ -154,9 +150,6 @@
     if (text != null) node.textContent = text;
     return node;
   }
-
-  const GRID_ICON =
-    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.4" fill="currentColor"></circle><path d="M12 3v3M12 18v3M3 12h3M18 12h3"></path></svg>';
 
   const CLOSE_ICON = "×";
 
@@ -204,19 +197,6 @@
     top.appendChild(heading);
 
     const actions = el("div", "radar-actions");
-    ui.ping = el("button", "button radar-ping");
-    ui.ping.type = "button";
-    ui.ping.innerHTML = GRID_ICON;
-    ui.ping.append(el("span", null, "Ping"));
-    ui.ping.title = "Scan the room again";
-    ui.ping.addEventListener("click", ping);
-    actions.appendChild(ui.ping);
-
-    ui.pauseButton = el("button", "button radar-pause");
-    ui.pauseButton.type = "button";
-    ui.pauseButton.addEventListener("click", () => setPaused(!ui.paused));
-    actions.appendChild(ui.pauseButton);
-
     const close = el("button", "button button-icon", CLOSE_ICON);
     close.type = "button";
     close.title = "Close the radar";
@@ -231,7 +211,7 @@
     ui.motionNote = el(
       "p",
       "radar-note radar-note-motion",
-      "Motion is off because your system asks for reduced motion. Ping draws a new scan.",
+      "Motion is off because your system asks for reduced motion. The scan still follows Paul.",
     );
     ui.motionNote.hidden = !state.reducedMotion;
     bottom.appendChild(ui.motionNote);
@@ -300,10 +280,10 @@
     ui.last = 0;
   }
 
-  /** The Pause/Play control; reduced motion starts paused and can be opted in. */
+  /** Reduced motion starts on a still frame; nothing on screen to opt in. */
   function setPaused(paused) {
     ui.paused = paused;
-    syncPauseButton();
+    syncMotionNote();
     if (paused) {
       stop();
       render();
@@ -312,11 +292,7 @@
     }
   }
 
-  function syncPauseButton() {
-    if (!ui.pauseButton) return;
-    const label = ui.paused ? "Play" : "Pause";
-    ui.pauseButton.textContent = label;
-    ui.pauseButton.title = ui.paused ? "Let the dots move again" : "Stop the radar sweeping";
+  function syncMotionNote() {
     if (ui.motionNote) ui.motionNote.hidden = !(state.reducedMotion && ui.paused);
   }
 
@@ -375,12 +351,6 @@
       render();
     });
     ui.resizeObserver.observe(ui.scope);
-  }
-
-  function ping() {
-    if (!state.model) return;
-    R.scatter(state.model);
-    render();
   }
 
   function onVisibilityChange() {
