@@ -2,7 +2,7 @@
 
 /**
  * "Where is Paul?" — the Easter egg at the bottom of the One Job menu: a radar
- * scope where Paul wanders between machines while a few members try to find
+ * scope where Paul wanders between machines while a few people try to find
  * him. The model (lib/radar.js) does the moving and guarantees he stays ahead;
  * this file only draws it. Mounted in the portal's shared overlay, so its
  * markup lives in a shadow root and its class names cannot meet Bootstrap.
@@ -42,7 +42,39 @@
   const state = {
     model: null,
     reducedMotion: false,
+    /** The crowd the legend claims, rolled fresh on every open. */
+    seekers: 0,
+    /** Blips drawn for the crowd; thinned out above `DOT_CAP`. */
+    blips: [],
   };
+
+  const DEFAULT_SEEKERS = [1, 200];
+  /**
+   * Past this many people, one blip stands in for several, so a big crowd
+   * reads as a flock instead of a smear. Each blip carries its share of the
+   * crowd as `weight`, which draws it brighter and larger.
+   */
+  const DOT_CAP = 80;
+
+  function rollPeople() {
+    const range = RADAR_CFG().seekers;
+    const [min, max] = Array.isArray(range) && range.length === 2 ? range.map(Number) : DEFAULT_SEEKERS;
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return DEFAULT_SEEKERS[0];
+    const low = Math.min(min, max);
+    const high = Math.max(min, max);
+    return Math.floor(low + Math.random() * (high - low + 1));
+  }
+
+  /** How many blips the scope draws for `people`, and what each stands for. */
+  function planBlips(people) {
+    const count = Math.max(1, Math.min(people, DOT_CAP));
+    const base = Math.floor(people / count);
+    const extra = people % count;
+    return Array.from({ length: count }, (_, index) => ({
+      weight: base + (index < extra ? 1 : 0),
+      ordinal: index + 1,
+    }));
+  }
 
   globalThis.OneJobRadarView = { mount, destroy };
 
@@ -54,8 +86,9 @@
     ui.onClose = typeof options.onClose === "function" ? options.onClose : null;
 
     state.reducedMotion = prefersReducedMotion();
-    const seekers = Number(RADAR_CFG().seekers);
-    state.model = R.create(Number.isFinite(seekers) && seekers > 0 ? { seekers } : {});
+    state.seekers = rollPeople();
+    state.blips = planBlips(state.seekers);
+    state.model = R.create({ seekers: state.blips.length });
 
     root.classList.add("overview", "radar", "is-panel");
     root.replaceChildren(buildShell());
@@ -107,6 +140,8 @@
     ui.onMotionChange = null;
     ui.media = null;
     state.model = null;
+    state.seekers = 0;
+    state.blips = [];
   }
 
   /* ------------------------------------------------------------------ *
@@ -132,7 +167,7 @@
     const stage = el("div", "radar-stage");
     ui.scope = el("div", "radar-scope");
     ui.scope.setAttribute("role", "img");
-    ui.scope.setAttribute("aria-label", "Radar scope: Paul and the members looking for him");
+    ui.scope.setAttribute("aria-label", "Radar scope: Paul and the people looking for him");
 
     const grid = el("div", "radar-grid");
     grid.innerHTML = gridMarkup();
@@ -141,9 +176,11 @@
 
     ui.paul = dotNode("paul", "Paul");
     ui.scope.appendChild(ui.paul);
-    ui.seekers = state.model.seekers.map((seeker, index) =>
-      dotNode("seeker", `Member ${index + 1}, looking for Paul`),
-    );
+    ui.seekers = state.blips.map((blip) => {
+      const node = dotNode("seeker", dotLabel(blip));
+      node.style.setProperty("--weight", String(blip.weight));
+      return node;
+    });
     for (const seeker of ui.seekers) ui.scope.appendChild(seeker);
 
     stage.appendChild(ui.scope);
@@ -154,9 +191,16 @@
     const hud = el("div", "radar-hud");
     const top = el("div", "radar-hud-top");
 
+    // The legend sits right under the title so it explains the dots without
+    // floating over the bottom of the scope.
     const heading = el("div", "radar-heading");
     heading.appendChild(el("h1", null, RADAR_CFG().label || "Where is Paul?"));
-    heading.appendChild(el("p", "radar-subtitle", "Master engineer. Currently near a machine that needs him."));
+    const legend = el("div", "radar-legend");
+    legend.append(
+      legendItem("Paul", "is-paul"),
+      legendItem(`${state.seekers} people looking for him`),
+    );
+    heading.appendChild(legend);
     top.appendChild(heading);
 
     const actions = el("div", "radar-actions");
@@ -181,22 +225,9 @@
     actions.appendChild(close);
     top.appendChild(actions);
 
+    // Only the reduced-motion notice lives at the bottom now; the legend
+    // moved up under the title.
     const bottom = el("div", "radar-hud-bottom");
-    const legend = el("div", "radar-legend");
-    legend.append(
-      legendItem("Paul", "is-paul"),
-      legendItem(`${state.model.seekers.length} members looking for him`),
-    );
-    bottom.appendChild(legend);
-
-    bottom.appendChild(
-      el(
-        "p",
-        "radar-note",
-        "Paul is busy fixing a machine. The other dots are members trying to find him — they never quite do. His motorcycle is parked outside.",
-      ),
-    );
-
     ui.motionNote = el(
       "p",
       "radar-note radar-note-motion",
@@ -236,6 +267,13 @@
     const node = el("div", `radar-dot is-${kind}`);
     node.title = label;
     return node;
+  }
+
+  /** A blip that stands for several people says how many. */
+  function dotLabel(blip) {
+    return blip.weight > 1
+      ? `${blip.weight} people, looking for Paul`
+      : `Person ${blip.ordinal}, looking for Paul`;
   }
 
   function legendItem(label, className = "") {

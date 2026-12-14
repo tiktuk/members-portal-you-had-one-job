@@ -3,7 +3,7 @@
   "use strict";
 
   let helpId = 0;
-  const GLOBAL_KEYS = new Set(["o", "s", "c", "h", "d", "w", "p", "b", "k", "t", "v", "y", ",", "."]);
+  const GLOBAL_KEYS = new Set(["o", "s", "c", "h", "d", "w", "p", "b", "k", "t", "v", "y", "g", ",", "."]);
   const FEATURE_GUIDE = [
     {
       title: "Resources and pins",

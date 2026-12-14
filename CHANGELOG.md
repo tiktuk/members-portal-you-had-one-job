@@ -22,10 +22,14 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 - **Where is Paul?**, an Easter egg at the bottom of the One Job menu. A
   full-screen radar console sweeps a glowing beam over the workshop while Paul
-  leads a flock of fourteen members around it: they separate, align and gather
-  like birds, trailing him across the whole scope without any scripted path.
-  Every blip lights up under the beam and fades away again until the next pass,
-  all in the same colour; Paul's is a little larger, because he is very tall.
+  leads a flock of dots around it: they separate, align and gather like birds,
+  trailing him across the whole scope without any scripted path. Every blip
+  lights up under the beam and fades away again until the next pass, all in
+  the same colour; Paul's is a little larger, because he is very tall.
+  The legend sits under the title and claims a random 1–200 people are looking
+  for him each time it opens, with one dot per person; past 80 they are
+  thinned, each remaining blip standing for a handful and drawn a little
+  larger. **G** opens it from anywhere on the portal,
   **Ping** re-scans the room and **Pause** stops the sweep. The scope pauses in
   a background tab and starts on a still frame, with a Play button, when the
   system asks for reduced motion.

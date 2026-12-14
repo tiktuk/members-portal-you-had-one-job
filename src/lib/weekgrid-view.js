@@ -1074,16 +1074,7 @@
       const button = el("button", "wg-mode", mode.label);
       button.type = "button";
       button.dataset.shortcutLabel = mode.label;
-      button.dataset.shortcutPreferred =
-        mode.id === "single"
-          ? "i"
-          : mode.id === "pinned"
-            ? "p"
-            : mode.id === "category"
-              ? "g"
-              : mode.id === "mine"
-                ? "m"
-                : "";
+      button.dataset.shortcutPreferred = modeShortcut(mode);
       button.setAttribute("aria-pressed", String(mode.id === state.mode));
       button.addEventListener("click", () => setMode(mode.id));
       ui.modes.appendChild(button);
@@ -1093,6 +1084,16 @@
 
   function shortcutsEnabled() {
     return state.settings?.singleKeyShortcuts !== false && cfg.keyboardShortcuts?.enabled !== false;
+  }
+
+  /**
+   * Preferred shortcut for a scope mode. The category mode would like `g` but
+   * that is the radar's global key, so `assignShortcuts` hands it the next
+   * free letter instead.
+   */
+  function modeShortcut(mode) {
+    const preferred = { single: "i", pinned: "p", category: "g", mine: "m" }[mode.id] || "";
+    return preferred && !K.GLOBAL_KEYS.has(preferred) ? preferred : "";
   }
 
   function shortcutBindings() {

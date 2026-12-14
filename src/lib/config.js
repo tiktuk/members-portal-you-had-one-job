@@ -244,8 +244,14 @@
      */
     radar: {
       label: "Where is Paul?",
-      /** Members in the flock. */
-      seekers: 14,
+      /** Single-key shortcut that opens the radar. */
+      shortcut: "g",
+      /**
+       * The people the legend claims are looking for him, rolled fresh on
+       * every open as a whole number in `[min, max]`. lib/radar-view.js draws
+       * one dot per person, thinned above `DOT_CAP`.
+       */
+      seekers: [1, 200],
     },
 
     cache: {

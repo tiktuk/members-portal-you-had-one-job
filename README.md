@@ -269,6 +269,8 @@ the *Block location prompt* and *Luma events in overview* toggles.
 | `overview.booking.maxDurationMinutes` | Longest slot the dialog offers (`1440`, one day). |
 | `stats.label` | Text of the statistics row in the One Job menu (default `Resource statistics`). |
 | `stats.shortcut` | Key combo that opens the statistics screen from the portal (`alt+s`). |
+| `radar.shortcut` | Single key that opens "Where is Paul?" from the portal (`g`); listed in the keyboard help and shown on the One Job menu row. |
+| `radar.seekers` | Range the legend rolls its crowd from on every open (`[1, 200]`); one dot is drawn per person, thinned to 80 (`DOT_CAP` in `radar-view.js`) with each blip standing for its share. |
 | `stats.defaultPeriod` | Period the screen opens with (`12m`); the buttons offer `4w`, `3m` and `12m`. |
 | `stats.bands` | Booked-hours-per-day thresholds for the resource colour scale (`[0.5, 1.5, 3]`). |
 | `stats.cacheTtlMs` / `stats.pastCacheTtlMs` | How long cached statistics stay fresh: 15 minutes for the current month, 24 hours for past months. |

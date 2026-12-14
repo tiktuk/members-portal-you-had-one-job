@@ -310,6 +310,7 @@
       { key: "s", label: "Open Statistics" },
       { key: "h", label: "Show keyboard shortcuts" },
       { key: "p", label: cfg.nav.pickerLabel || "Quick Pick Resource" },
+      { key: SHORTCUTS.radar.key, label: cfg.radar?.label || "Where is Paul?" },
     ];
 
     if (state.settings.weekGrid !== false && globalThis.OneJobWeekGridView) {
@@ -431,6 +432,13 @@
       closeMenu();
       closeSheet();
       openResourcePicker();
+      return;
+    }
+    if (K.matches(event, SHORTCUTS.radar.key)) {
+      event.preventDefault();
+      closeMenu();
+      closeSheet();
+      openRadarOverlay();
       return;
     }
     if (K.matches(event, "k")) {
@@ -1242,6 +1250,7 @@
       menuAction({
         label: cfg.radar?.label || "Where is Paul?",
         icon: RADAR_ICON,
+        hint: singleKeys ? SHORTCUTS.radar.key.toUpperCase() : "",
         title: "Find Paul. Good luck.",
         className: "onejob-menu-action-paul",
         onSelect: () => openRadarOverlay(),
@@ -1354,6 +1363,7 @@
     stats: parseShortcut(cfg.stats?.shortcut || "alt+s"),
     week: parseShortcut("c"),
     today: parseShortcut("t"),
+    radar: parseShortcut(cfg.radar?.shortcut || "g"),
   };
 
   function parseShortcut(value) {
@@ -1549,7 +1559,7 @@
 
   /**
    * The Easter egg: a radar where Paul keeps one step ahead of the members
-   * looking for him. Deliberately no keyboard shortcut — it is a menu find.
+   * looking for him. Opened from the One Job menu or with `radar.shortcut`.
    */
   function openRadarOverlay() {
     if (activeOverlay?.kind === "radar" || !globalThis.OneJobRadarView) return;

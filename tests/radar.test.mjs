@@ -160,6 +160,56 @@ test("the One Job menu ends with Where is Paul?", () => {
   assert.match(content, /kind: "radar"/);
 });
 
+test("Where is Paul? has a single-key shortcut listed in the keyboard help", () => {
+  const content = readFileSync(join(root, "src", "content.js"), "utf8");
+  const config = readFileSync(join(root, "src", "lib", "config.js"), "utf8");
+  const shortcuts = readFileSync(join(root, "src", "lib", "keyboard-shortcuts.js"), "utf8");
+  const configShortcut = config.match(/radar: \{[\s\S]*?shortcut: "([a-z])"/)?.[1];
+  assert.ok(configShortcut, "config.radar.shortcut names the key");
+  assert.ok(new RegExp(`GLOBAL_KEYS = new Set\\(\\[[^\\]]*"${configShortcut}"`).test(shortcuts));
+  assert.match(content, /if \(K\.matches\(event, SHORTCUTS\.radar\.key\)\) \{[\s\S]{0,160}?openRadarOverlay\(\)/);
+  assert.match(content, /\{ key: SHORTCUTS\.radar\.key, label: cfg\.radar\?\.label/);
+});
+
+test("the radar chrome has no Master Engineer subtitle or note, and the legend sits under the title", () => {
+  const view = readFileSync(join(root, "src", "lib", "radar-view.js"), "utf8");
+  assert.doesNotMatch(view, /Master engineer/i);
+  assert.doesNotMatch(view, /motorcycle/i);
+  assert.match(view, /heading\.appendChild\(legend\)/);
+  assert.doesNotMatch(view, /members looking for him/);
+});
+
+test("the legend rolls a random 1-200 people on every open", () => {
+  const view = readFileSync(join(root, "src", "lib", "radar-view.js"), "utf8");
+  const config = readFileSync(join(root, "src", "lib", "config.js"), "utf8");
+  assert.match(config, /seekers: \[1, 200\]/);
+  assert.match(view, /function rollPeople\(\)/);
+  assert.match(view, /Math\.floor\(low \+ Math\.random\(\) \* \(high - low \+ 1\)\)/);
+  assert.match(view, /legendItem\(`\$\{state\.seekers\} people looking for him`\)/);
+});
+
+test("the flock's dot count follows the rolled crowd, thinned above the cap", () => {
+  const view = readFileSync(join(root, "src", "lib", "radar-view.js"), "utf8");
+  assert.match(view, /state\.blips = planBlips\(state\.seekers\)/);
+  assert.match(view, /R\.create\(\{ seekers: state\.blips\.length \}\)/);
+  assert.match(view, /ui\.seekers = state\.blips\.map/);
+
+  const DOT_CAP = Number(view.match(/const DOT_CAP = (\d+)/)?.[1]);
+  assert.ok(DOT_CAP > 0 && DOT_CAP <= 200);
+  const plan = (people) => {
+    const count = Math.max(1, Math.min(people, DOT_CAP));
+    const base = Math.floor(people / count);
+    const extra = people % count;
+    return Array.from({ length: count }, (_, index) => base + (index < extra ? 1 : 0));
+  };
+  assert.equal(plan(1).length, 1);
+  assert.equal(plan(37).length, 37);
+  assert.equal(plan(200).length, DOT_CAP);
+  for (const people of [1, 14, 37, 80, 123, 200]) {
+    assert.equal(plan(people).reduce((sum, weight) => sum + weight, 0), people);
+  }
+});
+
 test("the radar ships its model, view and stylesheet", () => {
   const manifest = JSON.parse(readFileSync(join(root, "src", "manifest.json"), "utf8"));
   const scripts = manifest.content_scripts.flatMap((entry) => entry.js);
