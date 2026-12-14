@@ -15,6 +15,13 @@
 
   const RADAR_CFG = () => cfg.radar || {};
 
+  /** How the scene is shown, in the order the buttons offer it. */
+  const MODES = [
+    { id: "scope", label: "Scope", title: "Keep the scene inside the round radar scope" },
+    { id: "full", label: "Full", title: "Stretch the scene over the whole overlay" },
+    { id: "boids", label: "Boids", title: "Hide the radar and just watch the crowd move" },
+  ];
+
   const ui = {
     root: null,
     doc: null,
@@ -29,8 +36,9 @@
     running: false,
     /** The member asked for the motion to stop (or their system did). */
     paused: false,
-    /** Half the scope's width in px; dot transforms are set from it. */
+    /** Half the scene's width in px; dot transforms are set from it. */
     half: 0,
+    modeButtons: [],
     resizeObserver: null,
     onVisibilityChange: null,
     onMotionChange: null,
@@ -44,6 +52,8 @@
     seekers: 0,
     /** Blips drawn for the crowd; thinned out above `DOT_CAP`. */
     blips: [],
+    /** "scope" (round radar), "full" (whole overlay) or "boids" (no radar). */
+    mode: "scope",
   };
 
   const DEFAULT_SEEKERS = [1, 200];
@@ -74,7 +84,7 @@
     }));
   }
 
-  globalThis.OneJobRadarView = { mount, destroy };
+  globalThis.OneJobRadarView = { mount, destroy, MODES };
 
   function mount(root, options = {}) {
     destroy();
@@ -87,6 +97,7 @@
     state.seekers = rollPeople();
     state.blips = planBlips(state.seekers);
     state.model = R.create({ seekers: state.blips.length });
+    state.mode = MODES.some((mode) => mode.id === options.mode) ? options.mode : "scope";
 
     root.classList.add("overview", "radar", "is-panel");
     root.replaceChildren(buildShell());
@@ -126,11 +137,12 @@
     ui.paul = null;
     ui.seekers = [];
     ui.motionNote = null;
+    ui.modeButtons = [];
     ui.frame = 0;
     ui.last = 0;
     ui.running = false;
     ui.paused = false;
-    ui.half = 0;
+    ui.half = { x: 0, y: 0 };
     ui.resizeObserver = null;
     ui.onVisibilityChange = null;
     ui.onMotionChange = null;
@@ -138,6 +150,7 @@
     state.model = null;
     state.seekers = 0;
     state.blips = [];
+    state.mode = "scope";
   }
 
   /* ------------------------------------------------------------------ *
@@ -161,6 +174,7 @@
     ui.scope = el("div", "radar-scope");
     ui.scope.setAttribute("role", "img");
     ui.scope.setAttribute("aria-label", "Radar scope: Paul and the people looking for him");
+    applyMode(ui.scope);
 
     const grid = el("div", "radar-grid");
     grid.innerHTML = gridMarkup();
@@ -197,6 +211,21 @@
     top.appendChild(heading);
 
     const actions = el("div", "radar-actions");
+    const modes = el("div", "radar-modes");
+    modes.setAttribute("role", "group");
+    modes.setAttribute("aria-label", "How to show the scene");
+    ui.modeButtons = MODES.map((mode) => {
+      const button = el("button", "button radar-mode", mode.label);
+      button.type = "button";
+      button.title = mode.title;
+      button.dataset.mode = mode.id;
+      button.setAttribute("aria-pressed", String(mode.id === state.mode));
+      button.addEventListener("click", () => setMode(mode.id));
+      modes.appendChild(button);
+      return button;
+    });
+    actions.appendChild(modes);
+
     const close = el("button", "button button-icon", CLOSE_ICON);
     close.type = "button";
     close.title = "Close the radar";
@@ -241,6 +270,24 @@
       ticks.join(""),
       "</svg>",
     ].join("");
+  }
+
+  /** The scene class and the pressed state of the mode buttons. */
+  function applyMode(scope) {
+    scope.classList.toggle("is-full", state.mode === "full");
+    scope.classList.toggle("is-boids", state.mode === "boids");
+    for (const button of ui.modeButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.mode === state.mode));
+    }
+  }
+
+  function setMode(mode) {
+    if (!MODES.some((option) => option.id === mode) || mode === state.mode) return;
+    state.mode = mode;
+    if (ui.scope) applyMode(ui.scope);
+    // The scope is a different size in every mode, and "full" is not square.
+    measureScope();
+    render();
   }
 
   function dotNode(kind, label) {
@@ -336,12 +383,19 @@
    * on the compositor; `left`/`top` would relayout the scope every frame.
    */
   function position(node, dot) {
-    node.style.setProperty("--dx", `${(dot.x * ui.half).toFixed(2)}px`);
-    node.style.setProperty("--dy", `${(dot.y * ui.half).toFixed(2)}px`);
+    node.style.setProperty("--dx", `${(dot.x * ui.half.x).toFixed(2)}px`);
+    node.style.setProperty("--dy", `${(dot.y * ui.half.y).toFixed(2)}px`);
   }
 
+  /**
+   * The scene is the model's unit disc. In the scope it maps onto the square,
+   * so one radius fits both axes; stretched over the whole overlay it fills
+   * each axis separately.
+   */
   function measureScope() {
-    ui.half = (ui.scope?.clientWidth || 0) / 2;
+    const width = ui.scope?.clientWidth || 0;
+    const height = ui.scope?.clientHeight || 0;
+    ui.half = { x: width / 2, y: state.mode === "full" ? height / 2 : width / 2 };
   }
 
   function observeScope() {

@@ -184,6 +184,23 @@ test("the sweep turns, and scatter deals a new room", () => {
   }
 });
 
+test("the console can stretch the scene or hide the radar", () => {
+  const view = readFileSync(join(root, "src", "lib", "radar-view.js"), "utf8");
+  const css = readFileSync(join(root, "src", "radar.css"), "utf8");
+  const modes = view.match(/const MODES = \[([\s\S]*?)\];/)?.[1] || "";
+  assert.deepEqual([...modes.matchAll(/id: "(\w+)"/g)].map((match) => match[1]), [
+    "scope",
+    "full",
+    "boids",
+  ]);
+  assert.match(view, /scope\.classList\.toggle\("is-full", state\.mode === "full"\)/);
+  assert.match(view, /scope\.classList\.toggle\("is-boids", state\.mode === "boids"\)/);
+  assert.match(view, /button\.addEventListener\("click", \(\) => setMode\(mode\.id\)\)/);
+  assert.match(view, /state\.mode === "full" \? height \/ 2 : width \/ 2/);
+  assert.match(css, /\.radar-scope\.is-full \{[\s\S]*?height: 100%;[\s\S]*?aspect-ratio: auto;/);
+  assert.match(css, /\.radar-scope\.is-boids \.radar-grid,\s*\n\.radar-scope\.is-boids \.radar-sweep \{\s*\n\s*display: none;/);
+});
+
 test("the radar can be paused and honours reduced motion", () => {
   const view = readFileSync(join(root, "src", "lib", "radar-view.js"), "utf8");
   assert.doesNotMatch(view, /radar-pause|radar-ping/);
