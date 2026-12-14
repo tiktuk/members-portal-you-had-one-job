@@ -60,7 +60,7 @@
     0 0 4rem rgba(255, 122, 51, 0.1);
 }
 
-/* Full: the scene fills the whole overlay instead of the round scope. */
+/* Full: the boids' area is the whole overlay instead of the circle. */
 .radar-stage:has(.radar-scope.is-full) {
   width: 100%;
   height: 100%;
@@ -76,15 +76,28 @@
   aspect-ratio: auto;
 }
 
-/* Boids: the radar is gone and only the crowd is left to watch. */
-.radar-scope.is-boids {
+/* Rings and beam stay circles: sized to the screen's diagonal and centred, so
+   the outer ring circumscribes the overlay and touches its corners, and the
+   beam lights every edge as it turns. The overlay clips what falls outside. */
+.radar-scope.is-full .radar-grid svg,
+.radar-scope.is-full .radar-sweep {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: var(--radar-diag);
+  height: var(--radar-diag);
+  margin: calc(var(--radar-diag) / -2) 0 0 calc(var(--radar-diag) / -2);
+}
+
+/* Scope off: the circle and radar are gone and only the crowd is left. */
+.radar-scope.is-scopeless {
   background: none;
   box-shadow: none;
 }
 
-.radar-scope.is-boids::after,
-.radar-scope.is-boids .radar-grid,
-.radar-scope.is-boids .radar-sweep {
+.radar-scope.is-scopeless::after,
+.radar-scope.is-scopeless .radar-grid,
+.radar-scope.is-scopeless .radar-sweep {
   display: none;
 }
 
@@ -109,26 +122,28 @@
   display: block;
 }
 
+/* Line weights are in the drawing's own units; `--radar-k` keeps them the same
+   on screen when the drawing is scaled up to circumscribe the overlay. */
 .radar-ring {
   fill: none;
   stroke: var(--radar-line);
-  stroke-width: 0.5;
+  stroke-width: calc(0.5 * var(--radar-k, 1));
 }
 
 .radar-rim {
   stroke: rgba(255, 122, 51, 0.5);
-  stroke-width: 0.8;
+  stroke-width: calc(0.8 * var(--radar-k, 1));
 }
 
 .radar-axis {
   fill: none;
   stroke: rgba(255, 122, 51, 0.2);
-  stroke-width: 0.35;
+  stroke-width: calc(0.35 * var(--radar-k, 1));
 }
 
 .radar-tick {
   stroke: rgba(255, 122, 51, 0.3);
-  stroke-width: 0.5;
+  stroke-width: calc(0.5 * var(--radar-k, 1));
 }
 
 .radar-sweep {
@@ -257,7 +272,7 @@
 }
 
 /* The scene modes: one segmented control, pressed state in the brand orange. */
-.radar-modes {
+.radar-toggles {
   display: flex;
   align-items: center;
   gap: 0.15rem;
@@ -269,7 +284,7 @@
   -webkit-backdrop-filter: blur(6px);
 }
 
-.radar-hud .radar-modes .button {
+.radar-hud .radar-toggles .button {
   padding: 0.3rem 0.65rem;
   border-color: transparent;
   background: transparent;
@@ -277,7 +292,7 @@
   -webkit-backdrop-filter: none;
 }
 
-.radar-hud .radar-modes .button[aria-pressed="true"] {
+.radar-hud .radar-toggles .button[aria-pressed="true"] {
   border-color: rgba(255, 122, 51, 0.55);
   background: rgba(255, 122, 51, 0.18);
   color: var(--radar-paul);
@@ -378,7 +393,7 @@
     padding: 0.4rem 0.65rem;
   }
 
-  .radar-hud .radar-modes .button {
+  .radar-hud .radar-toggles .button {
     padding: 0.3rem 0.5rem;
     font-size: 0.75rem;
   }

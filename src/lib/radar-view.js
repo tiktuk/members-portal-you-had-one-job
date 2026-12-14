@@ -15,11 +15,26 @@
 
   const RADAR_CFG = () => cfg.radar || {};
 
-  /** How the scene is shown, in the order the buttons offer it. */
-  const MODES = [
-    { id: "scope", label: "Scope", title: "Keep the scene inside the round radar scope" },
-    { id: "full", label: "Full", title: "Stretch the scene over the whole overlay" },
-    { id: "boids", label: "Boids", title: "Hide the radar and just watch the crowd move" },
+  /**
+   * The two independent switches. Scope draws the radar and the circle its
+   * scene sits in; Area is the shape the boids move in, circle or the whole
+   * overlay, and applies whether or not the radar is drawn.
+   */
+  const TOGGLES = [
+    {
+      id: "scope",
+      label: "Scope",
+      title: "Show or hide the radar rings and beam",
+      on: "Hide the radar and just watch the crowd move",
+      off: "Show the radar",
+    },
+    {
+      id: "area",
+      label: "Circle",
+      title: "Confine the boids to the circle",
+      on: "Let the boids use the whole overlay",
+      off: "Confine the boids to the circle",
+    },
   ];
 
   const ui = {
@@ -36,9 +51,9 @@
     running: false,
     /** The member asked for the motion to stop (or their system did). */
     paused: false,
-    /** Half the scene's width in px; dot transforms are set from it. */
+    /** Pixels per model unit (half the scene's height); same on both axes. */
     half: 0,
-    modeButtons: [],
+    toggleButtons: {},
     resizeObserver: null,
     onVisibilityChange: null,
     onMotionChange: null,
@@ -52,8 +67,10 @@
     seekers: 0,
     /** Blips drawn for the crowd; thinned out above `DOT_CAP`. */
     blips: [],
-    /** "scope" (round radar), "full" (whole overlay) or "boids" (no radar). */
-    mode: "scope",
+    /** Draw the radar, grid and beam. */
+    scope: true,
+    /** "circle" confines the boids to the round area; "full" is the overlay. */
+    area: "circle",
   };
 
   const DEFAULT_SEEKERS = [1, 200];
@@ -84,7 +101,7 @@
     }));
   }
 
-  globalThis.OneJobRadarView = { mount, destroy, MODES };
+  globalThis.OneJobRadarView = { mount, destroy, TOGGLES };
 
   function mount(root, options = {}) {
     destroy();
@@ -97,7 +114,8 @@
     state.seekers = rollPeople();
     state.blips = planBlips(state.seekers);
     state.model = R.create({ seekers: state.blips.length });
-    state.mode = MODES.some((mode) => mode.id === options.mode) ? options.mode : "scope";
+    state.scope = options.scope !== false;
+    state.area = options.area === "full" ? "full" : "circle";
 
     root.classList.add("overview", "radar", "is-panel");
     root.replaceChildren(buildShell());
@@ -137,12 +155,12 @@
     ui.paul = null;
     ui.seekers = [];
     ui.motionNote = null;
-    ui.modeButtons = [];
+    ui.toggleButtons = {};
     ui.frame = 0;
     ui.last = 0;
     ui.running = false;
     ui.paused = false;
-    ui.half = { x: 0, y: 0 };
+    ui.half = 0;
     ui.resizeObserver = null;
     ui.onVisibilityChange = null;
     ui.onMotionChange = null;
@@ -150,7 +168,8 @@
     state.model = null;
     state.seekers = 0;
     state.blips = [];
-    state.mode = "scope";
+    state.scope = true;
+    state.area = "circle";
   }
 
   /* ------------------------------------------------------------------ *
@@ -174,7 +193,6 @@
     ui.scope = el("div", "radar-scope");
     ui.scope.setAttribute("role", "img");
     ui.scope.setAttribute("aria-label", "Radar scope: Paul and the people looking for him");
-    applyMode(ui.scope);
 
     const grid = el("div", "radar-grid");
     grid.innerHTML = gridMarkup();
@@ -211,20 +229,22 @@
     top.appendChild(heading);
 
     const actions = el("div", "radar-actions");
-    const modes = el("div", "radar-modes");
-    modes.setAttribute("role", "group");
-    modes.setAttribute("aria-label", "How to show the scene");
-    ui.modeButtons = MODES.map((mode) => {
-      const button = el("button", "button radar-mode", mode.label);
+    const toggles = el("div", "radar-toggles");
+    toggles.setAttribute("role", "group");
+    toggles.setAttribute("aria-label", "Radar and area");
+    for (const toggle of TOGGLES) {
+      const button = el("button", "button radar-toggle");
       button.type = "button";
-      button.title = mode.title;
-      button.dataset.mode = mode.id;
-      button.setAttribute("aria-pressed", String(mode.id === state.mode));
-      button.addEventListener("click", () => setMode(mode.id));
-      modes.appendChild(button);
-      return button;
-    });
-    actions.appendChild(modes);
+      button.dataset.toggle = toggle.id;
+      button.addEventListener("click", () =>
+        setToggle(toggle.id, toggle.id === "scope" ? !state.scope : state.area !== "full"),
+      );
+      toggles.appendChild(button);
+      ui.toggleButtons[toggle.id] = button;
+    }
+    // The buttons must exist before their labels and pressed states are set.
+    applyToggles(ui.scope);
+    actions.appendChild(toggles);
 
     const close = el("button", "button button-icon", CLOSE_ICON);
     close.type = "button";
@@ -272,20 +292,36 @@
     ].join("");
   }
 
-  /** The scene class and the pressed state of the mode buttons. */
-  function applyMode(scope) {
-    scope.classList.toggle("is-full", state.mode === "full");
-    scope.classList.toggle("is-boids", state.mode === "boids");
-    for (const button of ui.modeButtons) {
-      button.setAttribute("aria-pressed", String(button.dataset.mode === state.mode));
+  /** The scene classes and the two toggle buttons. */
+  function applyToggles(scope) {
+    const full = state.area === "full";
+    scope.classList.toggle("is-full", full);
+    scope.classList.toggle("is-scopeless", !state.scope);
+
+    const scopeButton = ui.toggleButtons.scope;
+    if (scopeButton) {
+      setLabel(scopeButton, "Scope");
+      scopeButton.title = state.scope ? TOGGLES[0].on : TOGGLES[0].off;
+      scopeButton.setAttribute("aria-pressed", String(state.scope));
+    }
+    const areaButton = ui.toggleButtons.area;
+    if (areaButton) {
+      setLabel(areaButton, full ? "Full" : "Circle");
+      areaButton.title = full ? TOGGLES[1].on : TOGGLES[1].off;
+      areaButton.setAttribute("aria-pressed", String(full));
     }
   }
 
-  function setMode(mode) {
-    if (!MODES.some((option) => option.id === mode) || mode === state.mode) return;
-    state.mode = mode;
-    if (ui.scope) applyMode(ui.scope);
-    // The scope is a different size in every mode, and "full" is not square.
+  function setLabel(button, label) {
+    button.textContent = label;
+    button.setAttribute("aria-label", label);
+  }
+
+  function setToggle(id, on) {
+    if (id === "scope") state.scope = Boolean(on);
+    else state.area = on ? "full" : "circle";
+    if (ui.scope) applyToggles(ui.scope);
+    // The scene is a different size and shape in each area.
     measureScope();
     render();
   }
@@ -383,19 +419,33 @@
    * on the compositor; `left`/`top` would relayout the scope every frame.
    */
   function position(node, dot) {
-    node.style.setProperty("--dx", `${(dot.x * ui.half.x).toFixed(2)}px`);
-    node.style.setProperty("--dy", `${(dot.y * ui.half.y).toFixed(2)}px`);
+    node.style.setProperty("--dx", `${(dot.x * ui.half).toFixed(2)}px`);
+    node.style.setProperty("--dy", `${(dot.y * ui.half).toFixed(2)}px`);
   }
 
   /**
-   * The scene is the model's unit disc. In the scope it maps onto the square,
-   * so one radius fits both axes; stretched over the whole overlay it fills
-   * each axis separately.
+   * One scale for both axes: half the scene's height is one model unit, so
+   * nothing is ever stretched. The circle is a square scene and the model's
+   * unit disc; in Full the scene is the whole overlay and the model's area is
+   * the matching rectangle, so the crowd reaches every edge. The rings are
+   * circles sized to circumscribe that rectangle, so the outer ring touches the
+   * corners and the beam lights the whole screen.
    */
   function measureScope() {
     const width = ui.scope?.clientWidth || 0;
     const height = ui.scope?.clientHeight || 0;
-    ui.half = { x: width / 2, y: state.mode === "full" ? height / 2 : width / 2 };
+    if (!width || !height) return;
+
+    const full = state.area === "full";
+    ui.half = height / 2;
+    if (state.model) {
+      R.setArea(state.model, full ? { shape: "rect", x: width / height, y: 1 } : { shape: "disc" });
+    }
+
+    const diagonal = full ? Math.hypot(width, height) : width;
+    ui.scope.style.setProperty("--radar-diag", `${diagonal.toFixed(1)}px`);
+    // Keep the rings' line weight the same however large they are drawn.
+    ui.scope.style.setProperty("--radar-k", (height / diagonal).toFixed(4));
   }
 
   function observeScope() {

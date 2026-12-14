@@ -33,6 +33,11 @@
     /** They aim this far behind, so the flock trails instead of piling on. */
     followDistance: 0.5,
     /**
+     * A standing pull toward Paul on top of following a neighbour. Without it
+     * the crowd drifts outward and strings along the edges of the area.
+     */
+    paulPull: 0.25,
+    /**
      * Per-second chance that a boid loses heart and stops chasing for
      * `hangBackMin`–`hangBackMax` seconds, which keeps the crowd from
      * collapsing into one tight knot.
@@ -71,6 +76,8 @@
       seekers: [],
       waypoint: { x: 0, y: 0 },
       waypointTtl: 0,
+      /** The shape the crowd moves in; see `setArea`. */
+      area: { shape: "disc", x: 1, y: 1 },
     };
     scatter(state);
     return state;
@@ -80,12 +87,13 @@
   function scatter(state) {
     const o = state.options;
     const rng = state.rng;
+    const { x: reachX, y: reachY } = state.area;
 
     const angle = rng() * TAU;
     const distance = rng() * 0.5;
     state.paul = {
-      x: Math.cos(angle) * distance,
-      y: Math.sin(angle) * distance,
+      x: Math.cos(angle) * distance * reachX,
+      y: Math.sin(angle) * distance * reachY,
       vx: 0,
       vy: 0,
       wander: rng() * TAU,
@@ -100,8 +108,8 @@
       const speed = o.boidMaxSpeed * (0.5 + rng() * 0.4);
       state.seekers.push({
         index,
-        x: Math.cos(spread) * radius,
-        y: Math.sin(spread) * radius,
+        x: Math.cos(spread) * radius * reachX,
+        y: Math.sin(spread) * radius * reachY,
         vx: Math.cos(heading) * speed,
         vy: Math.sin(heading) * speed,
         wander: rng() * TAU,
@@ -131,11 +139,19 @@
   function pickWaypoint(state) {
     const o = state.options;
     const rng = state.rng;
-    // Waypoints sit on the outer half of the scope, so the flock works the
-    // whole radar rather than milling around the middle.
-    const angle = rng() * TAU;
-    const radius = 0.6 + rng() * 0.25;
-    state.waypoint = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+    // Waypoints sit on the outer part of the area, so the flock works the
+    // whole scene rather than milling around the middle.
+    if (state.area.shape === "rect") {
+      const reach = 0.9 - (1 - o.radius);
+      state.waypoint = {
+        x: (rng() * 2 - 1) * state.area.x * reach,
+        y: (rng() * 2 - 1) * state.area.y * reach,
+      };
+    } else {
+      const angle = rng() * TAU;
+      const radius = 0.6 + rng() * 0.25;
+      state.waypoint = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+    }
     state.waypointTtl = o.waypointMin + rng() * (o.waypointMax - o.waypointMin);
     return state.waypoint;
   }
@@ -164,9 +180,9 @@
     const paulForce = leaderForce(state, dt);
     const forces = state.seekers.map((boid) => boidForce(state, boid, dt));
 
-    applyForce(state.paul, paulForce, o.paulMaxSpeed, o.maxForce, o.radius, dt);
+    applyForce(state, state.paul, paulForce, o.paulMaxSpeed, dt);
     state.seekers.forEach((boid, index) => {
-      applyForce(boid, forces[index], boid.maxSpeed, o.maxForce, o.radius, dt);
+      applyForce(state, boid, forces[index], boid.maxSpeed, dt);
     });
     return state;
   }
@@ -270,6 +286,11 @@
       const [seekX, seekY] = follow(state, boid, neighbourAhead(state, boid) || state.paul);
       fx += seekX * o.seekWeight;
       fy += seekY * o.seekWeight;
+      // A weak standing pull toward Paul himself keeps the crowd spread over
+      // the whole area rather than queuing along its edges.
+      const [pullX, pullY] = seek(boid, state.paul.x, state.paul.y, boid.maxSpeed);
+      fx += pullX * o.paulPull;
+      fy += pullY * o.paulPull;
     }
 
     boid.wander = wrap(boid.wander + (state.rng() - 0.5) * o.wanderRate * dt);
@@ -303,6 +324,9 @@
       if (distance >= boid.perception || distance >= nearestDistance) continue;
       // Ahead means further along `boid`'s own heading.
       if (dx * boid.vx + dy * boid.vy <= 0) continue;
+      // And nearer to Paul than the follower, so a chain always leads inward
+      // instead of strings of people drifting along the edge of the area.
+      if (distanceTo(other, state.paul) >= distanceTo(boid, state.paul)) continue;
       nearest = other;
       nearestDistance = distance;
     }
@@ -343,17 +367,31 @@
     return [(vx / speed) * maxSpeed - dot.vx, (vy / speed) * maxSpeed - dot.vy];
   }
 
-  /** A push back toward the middle once a dot nears the rim. */
+  /** A push back toward the middle once a dot nears the edge of its area. */
   function edgeForce(state, dot) {
     const o = state.options;
+    const area = state.area;
+    const strength = o.maxForce * o.edgeWeight;
+
+    if (area.shape === "rect") {
+      const margin = 1 - o.radius;
+      const soft = 1 - o.edgeRadius;
+      const push = (position, half) => {
+        const over = Math.abs(position) - (half - soft);
+        if (over <= 0) return 0;
+        return -Math.sign(position) * strength * Math.min(1, over / (soft - margin));
+      };
+      return [push(dot.x, area.x), push(dot.y, area.y)];
+    }
+
     const distance = Math.hypot(dot.x, dot.y);
     if (distance <= o.edgeRadius || distance === 0) return [0, 0];
     const push = Math.min(1, (distance - o.edgeRadius) / (o.radius - o.edgeRadius));
-    const strength = o.maxForce * o.edgeWeight * push;
-    return [(-dot.x / distance) * strength, (-dot.y / distance) * strength];
+    return [(-dot.x / distance) * strength * push, (-dot.y / distance) * strength * push];
   }
 
-  function applyForce(dot, force, maxSpeed, maxForce, radius, dt) {
+  function applyForce(state, dot, force, maxSpeed, dt) {
+    const maxForce = state.options.maxForce;
     let [fx, fy] = force;
     const magnitude = Math.hypot(fx, fy);
     if (magnitude > maxForce) {
@@ -372,22 +410,63 @@
 
     dot.x += dot.vx * dt;
     dot.y += dot.vy * dt;
-    clampToDisc(dot, radius);
+    clampToArea(state, dot);
   }
 
-  function clampToDisc(dot, radius) {
+  function clampToArea(state, dot) {
+    const o = state.options;
+    const area = state.area;
+    if (area.shape === "rect") {
+      const limitX = area.x - (1 - o.radius);
+      const limitY = area.y - (1 - o.radius);
+      if (Math.abs(dot.x) > limitX) {
+        dot.x = Math.sign(dot.x) * limitX;
+        if (dot.vx * dot.x > 0) dot.vx = 0;
+      }
+      if (Math.abs(dot.y) > limitY) {
+        dot.y = Math.sign(dot.y) * limitY;
+        if (dot.vy * dot.y > 0) dot.vy = 0;
+      }
+      return;
+    }
+
     const distance = Math.hypot(dot.x, dot.y);
-    if (distance <= radius || distance === 0) return;
+    if (distance <= o.radius || distance === 0) return;
     const nx = dot.x / distance;
     const ny = dot.y / distance;
-    dot.x = nx * radius;
-    dot.y = ny * radius;
+    dot.x = nx * o.radius;
+    dot.y = ny * o.radius;
     // Slide along the rim instead of pushing through it.
     const outward = dot.vx * nx + dot.vy * ny;
     if (outward > 0) {
       dot.vx -= outward * nx;
       dot.vy -= outward * ny;
     }
+  }
+
+  /**
+   * Changes the shape the crowd moves in: the unit disc, or a rectangle whose
+   * half-extents are `x` and `y` in the same units (so a wide screen is
+   * `{ shape: "rect", x: width / height, y: 1 }`). Dots are rescaled so they
+   * keep their place on screen instead of snapping across the new boundary.
+   */
+  function setArea(state, area = {}) {
+    const next =
+      area.shape === "rect"
+        ? { shape: "rect", x: Math.max(Number(area.x) || 1, 0.2), y: Math.max(Number(area.y) || 1, 0.2) }
+        : { shape: "disc", x: 1, y: 1 };
+    const scaleX = next.x / state.area.x;
+    const scaleY = next.y / state.area.y;
+    state.area = next;
+    if (scaleX === 1 && scaleY === 1) return state;
+
+    for (const dot of [state.paul, ...state.seekers]) {
+      dot.x *= scaleX;
+      dot.y *= scaleY;
+      clampToArea(state, dot);
+    }
+    pickWaypoint(state);
+    return state;
   }
 
   function distanceTo(a, b) {
@@ -438,6 +517,7 @@
     DEFAULTS,
     create,
     scatter,
+    setArea,
     step,
     distanceTo,
     angleOf,

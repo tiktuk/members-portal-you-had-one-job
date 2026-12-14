@@ -105,6 +105,31 @@ test("people follow the neighbour ahead, not Paul directly", () => {
   assert.match(model, /follow\(state, boid, neighbourAhead\(state, boid\) \|\| state\.paul\)/);
   assert.match(model, /function neighbourAhead\(state, boid\)/);
   assert.match(model, /hangBackChance/);
+  // Chains lead inward and a weak pull toward Paul remains, so the crowd does
+  // not string out along the edges of the area.
+  assert.match(model, /distanceTo\(other, state\.paul\) >= distanceTo\(boid, state\.paul\)/);
+  assert.match(model, /pullX \* o\.paulPull/);
+});
+
+test("on a wide screen the crowd is spread out and does not queue along the walls", () => {
+  const ex = 1.99;
+  let near = 0;
+  let total = 0;
+  for (const seed of [1, 2]) {
+    const state = radar.create({ seekers: 60, seed });
+    radar.setArea(state, { shape: "rect", x: ex, y: 1 });
+    for (let frame = 0; frame < 60 * 60; frame += 1) {
+      radar.step(state, 1 / 60);
+      if (frame < 60 * 10 || frame % 30) continue;
+      for (const boid of state.seekers) {
+        total += 1;
+        if (Math.min(ex - Math.abs(boid.x), 1 - Math.abs(boid.y)) < 0.16) near += 1;
+      }
+    }
+  }
+  // A uniform spread would put about 23% of the crowd in the outer band;
+  // strings along the walls used to push it to roughly double that.
+  assert.ok(near / total < 0.32, `the crowd hugs the walls (${(near / total).toFixed(3)})`);
 });
 
 test("the flock flies in the same direction and keeps moving", () => {
@@ -141,6 +166,51 @@ test("everyone stays inside the scope", () => {
       assert.ok(distance <= radius + 1e-9, `dot escaped to ${distance}`);
     }
   }
+});
+
+test("a rectangular area lets the crowd use every corner of a wide screen", () => {
+  const state = radar.create({ seekers: 60, seed: 21 });
+  radar.setArea(state, { shape: "rect", x: 2, y: 1 });
+  const { radius } = state.options;
+  const limitX = 2 - (1 - radius);
+  const limitY = 1 - (1 - radius);
+
+  let maxX = 0;
+  let maxY = 0;
+  let beyondDisc = 0;
+  let inCorner = 0;
+  for (let frame = 0; frame < 60 * 120; frame += 1) {
+    radar.step(state, 1 / 60);
+    for (const dot of [state.paul, ...state.seekers]) {
+      assert.ok(Math.abs(dot.x) <= limitX + 1e-9, `escaped the width (${dot.x})`);
+      assert.ok(Math.abs(dot.y) <= limitY + 1e-9, `escaped the height (${dot.y})`);
+      maxX = Math.max(maxX, Math.abs(dot.x));
+      maxY = Math.max(maxY, Math.abs(dot.y));
+      // Outside the unit disc and an ellipse through the same edges.
+      if (Math.hypot(dot.x, dot.y) > 1) beyondDisc += 1;
+      if ((dot.x / limitX) ** 2 + (dot.y / limitY) ** 2 > 1) inCorner += 1;
+    }
+  }
+  assert.ok(maxX > 1.5, `the crowd never used the width (${maxX})`);
+  assert.ok(maxY > 0.8, `the crowd never used the height (${maxY})`);
+  assert.ok(beyondDisc > 0, "dots stayed inside the unit disc");
+  assert.ok(inCorner > 0, "dots never reached the corners outside the inscribed ellipse");
+});
+
+test("setArea rescales the crowd and can return to the disc", () => {
+  const state = radar.create({ seekers: 30, seed: 4 });
+  run(state, 5);
+  const before = state.seekers.map((boid) => boid.x);
+  radar.setArea(state, { shape: "rect", x: 2, y: 1 });
+  state.seekers.forEach((boid, index) => {
+    assert.ok(Math.abs(boid.x - before[index] * 2) < 1e-9 || Math.abs(boid.x) <= 2);
+  });
+
+  radar.setArea(state, { shape: "disc" });
+  for (const dot of [state.paul, ...state.seekers]) {
+    assert.ok(Math.hypot(dot.x, dot.y) <= state.options.radius + 1e-9);
+  }
+  assert.equal(JSON.stringify(state.area), JSON.stringify({ shape: "disc", x: 1, y: 1 }));
 });
 
 test("a blip is brightest under the beam and fades until the next pass", () => {
@@ -184,21 +254,29 @@ test("the sweep turns, and scatter deals a new room", () => {
   }
 });
 
-test("the console can stretch the scene or hide the radar", () => {
+test("scope on/off and circle/full are two independent switches", () => {
   const view = readFileSync(join(root, "src", "lib", "radar-view.js"), "utf8");
   const css = readFileSync(join(root, "src", "radar.css"), "utf8");
-  const modes = view.match(/const MODES = \[([\s\S]*?)\];/)?.[1] || "";
-  assert.deepEqual([...modes.matchAll(/id: "(\w+)"/g)].map((match) => match[1]), [
+  const toggles = view.match(/const TOGGLES = \[([\s\S]*?)\n  \];/)?.[1] || "";
+  assert.deepEqual([...toggles.matchAll(/id: "(\w+)"/g)].map((match) => match[1]), [
     "scope",
-    "full",
-    "boids",
+    "area",
   ]);
-  assert.match(view, /scope\.classList\.toggle\("is-full", state\.mode === "full"\)/);
-  assert.match(view, /scope\.classList\.toggle\("is-boids", state\.mode === "boids"\)/);
-  assert.match(view, /button\.addEventListener\("click", \(\) => setMode\(mode\.id\)\)/);
-  assert.match(view, /state\.mode === "full" \? height \/ 2 : width \/ 2/);
+  assert.match(view, /scope\.classList\.toggle\("is-full", full\)/);
+  assert.match(view, /scope\.classList\.toggle\("is-scopeless", !state\.scope\)/);
+  // Rings and beam stay circles, sized to the diagonal so they circumscribe
+  // the overlay; nothing is stretched into an ellipse.
+  assert.match(css, /\.radar-scope\.is-full \.radar-grid svg,\s*\n\.radar-scope\.is-full \.radar-sweep \{[^}]*width: var\(--radar-diag\);\s*\n\s*height: var\(--radar-diag\);/);
+  assert.match(view, /Math\.hypot\(width, height\)/);
+  assert.match(view, /R\.setArea\(state\.model, full \? \{ shape: "rect", x: width \/ height, y: 1 \} : \{ shape: "disc" \}\)/);
+  assert.match(view, /ui\.half = height \/ 2;/);
+  assert.match(view, /if \(id === "scope"\) state\.scope = Boolean\(on\);\s*\n\s*else state\.area = on \? "full" : "circle";/);
   assert.match(css, /\.radar-scope\.is-full \{[\s\S]*?height: 100%;[\s\S]*?aspect-ratio: auto;/);
-  assert.match(css, /\.radar-scope\.is-boids \.radar-grid,\s*\n\.radar-scope\.is-boids \.radar-sweep \{\s*\n\s*display: none;/);
+  assert.match(css, /\.radar-scope\.is-scopeless \.radar-grid,\s*\n\.radar-scope\.is-scopeless \.radar-sweep \{\s*\n\s*display: none;/);
+  // The area class is independent of the scope class, so the four
+  // combinations exist: circle, circle without radar, full, full without radar.
+  assert.doesNotMatch(view, /is-scopeless", state\.area/);
+  assert.doesNotMatch(view, /is-full", state\.scope/);
 });
 
 test("the radar can be paused and honours reduced motion", () => {

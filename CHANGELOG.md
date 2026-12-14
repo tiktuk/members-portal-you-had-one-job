@@ -31,10 +31,14 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
   claims a random 1–200 people are looking for him each time it opens, with one
   dot per person; past 80 they are thinned, each remaining blip standing for a
   handful and drawn a little larger. **G** opens it from anywhere on the
-  portal. The console's **Scope / Full / Boids** buttons switch the view: the
-  round scope, the whole overlay, or no radar at all so only the crowd is left
-  to watch. The scope pauses in a background tab and starts on a still frame,
-  with a notice, when the system asks for reduced motion.
+  portal. Two switches set the view independently: **Scope** shows or hides
+  the radar rings and beam, and **Circle / Full** keeps the boids inside the
+  round area or lets them roam the whole overlay — so you can watch them loose
+  with no radar at all. In Full the crowd moves in a rectangle that matches the
+  screen (never an ellipse), and the rings stay circles, the largest one
+  sized to circumscribe the screen so its beam lights every edge and corner.
+  The scope pauses in a background tab and starts on a still frame, with a
+  notice, when the system asks for reduced motion.
 - **Yannik Kiosk View**, a horizontal layout for the category week grid. The
   header's layout switch (or `v`/`y`) transposes the same model: days and
   resource lanes run downwards while time runs left to right. The choice is
