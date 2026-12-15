@@ -1,6 +1,6 @@
 # Privacy Policy — Members portal, you had one job
 
-Last updated: 3 December 2026
+Last updated: 14 December 2026
 
 **Members portal, you had one job** is a browser extension that adds resource
 filters, pinned single-resource calendars, a pinned-resources overview and a
@@ -19,7 +19,7 @@ goes to your own portal.
   sign in. The extension keeps a copy of it on your device so the overview page
   can read your bookings without asking you to open the portal again. It is
   sent only to your own portal, and only to fetch your bookings.
-- **Your pins and settings.** Which resources you pinned, the nine toggles
+- **Your pins and settings.** Which resources you pinned, the ten toggles
   in the toolbar popup — including whether related machines are coloured in the
   Caro Week View and whether single-key shortcuts are enabled — and whether the
   week grid uses the vertical Caro or horizontal Yannik Kiosk layout.
@@ -64,6 +64,10 @@ Everything stays on your device, in the extension's own local storage:
   metadata, so the resource browser, calendar header and availability grid open
   instantly.
 - The portal session, so the overview page works without reopening the portal.
+- A one-time update marker: when the extension updates, it stores the time and
+  the previous version number so the next portal visit can show what changed. It
+  is cleared as soon as that visit has picked it up, and holds nothing about
+  you.
 - A cached copy of the booking times used by the statistics screen (resource id,
   start and end; no member names), so it opens instantly. The current month is
   refreshed every 15 minutes and past months once a day.

@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Members portal, you had one job
 
-> Last Updated: 2026-12-03
+> Last Updated: 2026-12-14
 
 Everything below is meant to be copy-pasted into the Chrome Developer Dashboard.
 Source of truth for the store presence: update it whenever the manifest, the
@@ -22,7 +22,8 @@ Members portal, you had one job
 Adds resource filters and pinned single-resource calendars to the MotionLab.Berlin portal, so you reach the right machine fast.
 ```
 
-<!-- 127 characters (limit 132). Identical to manifest.json "description". -->
+<!-- 127 characters (limit 132). Identical to manifest.json "description";
+     unchanged in 1.3.0, so the store short description stays as submitted. -->
 
 **Detailed Description** [REQUIRED]
 
@@ -31,7 +32,7 @@ Adds resource filters and pinned single-resource calendars to the MotionLab.Berl
 
 FEATURES
 
-• One Job menu — a "One Job" item next to Bookings collects the extension's features: Booking Overview, Quick Pick Resource, Caro Week View, Yannik Kiosk View, Resource statistics, keyboard help and the feature tour, plus a small "Where is Paul?" radar Easter egg at the bottom. Its nested Resources section lists every bookable resource type and group, so you jump straight to "Machines › CNC Machining" instead of Bookings → Machines → Filters → Group → Close. Clicking a group opens its machines, and the "Show all" row at the end of that list opens the whole group's calendar. On narrow windows, where the portal replaces its top navigation with a bottom bar, the same menu opens as a sheet.
+• One Job menu — a "One Job" item next to Bookings collects the extension's features: Booking Overview, Quick Pick Resource, Caro Week View, Yannik Kiosk View, Resource statistics, keyboard help, the release notes and the feature tour, plus a small "Where is Paul?" radar Easter egg at the bottom. Its nested Resources section lists every bookable resource type and group, so you jump straight to "Machines › CNC Machining" instead of Bookings → Machines → Filters → Group → Close. Clicking a group opens its machines, and the "Show all" row at the end of that list opens the whole group's calendar. On narrow windows, where the portal replaces its top navigation with a bottom bar, the same menu opens as a sheet.
 
 • Pin a resource — expand a group, press the pin next to a resource you book often, and it moves to a strip at the top of every portal page, visible without opening the menu. Clicking a pin opens the calendar with only that resource, so there is no horizontal scrolling through every machine of the type; while that view is open the strip also offers "Show all" for the resource's group.
 
@@ -47,6 +48,8 @@ FEATURES
 
 • My bookings — a card that collects your own bookings across every resource, each linking to its page in the portal.
 
+• Portal calendar — a toolbar popup switch hides the portal's own calendar on booking pages: the FullCalendar grid with its header, week navigation, filters and View menu. Only hidden, never removed, so the portal's app never notices and the switch restores it. The pins strip, the availability grid and the extension's own calendar header stay.
+
 • Resource statistics — open it from the One Job menu, or press S. It shows a daily heatmap for the last 12 months, every published resource colour-coded by booked hours per day, weekday and time-of-day charts, a booking-length distribution and summary tiles. Switch the period between 4 weeks, 3 months and 12 months; click a resource tile to open its single-resource calendar. Each group's expanded list also has a Statistics row under Show all, which opens the same screen scoped to that group.
 
 • Caro Week View — open it from the "Caro Week View" link at the right end of the strip above a category calendar, press C for the vertical Caro layout or Y for the horizontal Yannik Kiosk layout on any page (on a calendar it scopes to what you see; elsewhere it restores the last scope you looked at), use either layout's row in the One Job menu, or use the scoped row under each group in its Resources section. Machines appear side by side by day on a shared hour axis; the layout switch (V/Y, or C for Caro) chooses the original vertical-time layout or the horizontal Yannik Kiosk View, where days and machine rows run down the page and time runs left to right, and the choice is remembered. Weekends are lightly shaded, elapsed days are hidden in the current week, and day headers have distinct shades and separators. Use the Week/Day toggle or W/D to switch between the full week and one date; `,` and `.` move by a week or a day, and T or the Today button returns to the current period. Related machines share a hue with a different shade per machine; colours are on by default and can be turned off in the toolbar popup. For resources with multiple units, each day shows its peak concurrent usage plus one spare capacity lane when allocation permits, and expands after a booking when another lane is needed. Lanes represent shared capacity, not numbered physical machines. Your own bookings are highlighted, workshop reservations are hatched and Luma events tint the day. On a pinned machine's calendar the button opens that machine, and a switch in the header changes between it, all your pinned machines, the whole category, any other category you have pins in, and your own bookings; each switch has a one-key hint. Click a free time to book it or one of your own bookings to cancel it — or press B to aim a slot with the arrow keys, +/− to resize it (Shift steps by the hour) and Enter to book it — the cursor never targets a past time, and the aimed machine's name and column light up; booking and cancelling use the same confirmation dialogs as the overview. The toolbar popup's "Caro Week View" toggle hides the button and the menu rows.
@@ -55,11 +58,15 @@ FEATURES
 
 • Resource availability — a single-resource calendar shows a 28-day availability grid under the pins: the next 28 days, each day a continuous 06:00–24:00 column. Bookings and workshop reservations appear as blocks at their exact start and end times, so blank space is free time without decoding a colour scale, and a line above the grid names the next free slot of at least half an hour. The elapsed part of today is muted, with a line at the current time. Green is your own booking, orange hatching a workshop reservation, and a thin black strip marks one of the space's Luma events without making the machine busy. On a multi-unit resource bookings take capacity lanes and a time is treated as unavailable only once every unit is booked, while a workshop reservation uses every unit and fills the column; bookings linked from another resource count as occupied. Tooltips use Caro Week View's wording, including the booker and Luma event names. Click a day column to open that week's calendar, with the week in view tinted in the grid; the toolbar popup's "Resource availability" toggle hides the grid and "Luma events in availability grid" hides the strips.
 
-• Calendar by default — booking links open the calendar view instead of the list. Picking "List" in the portal's own View dropdown still works and is remembered for the tab. The calendar header names the resource or category in view, shows a single resource's image at the right, and notes when a resource has several bookable units.
+• Calendar by default — booking links open the calendar view instead of the list. Picking "List" in the portal's own View dropdown still works and is remembered for the tab. The calendar header names the resource or category in view, shows a single resource's image at the right, notes when a resource has several bookable units, and can link to a matching tool such as the MotionLab CNC feeds and speeds calculator.
 
 • No location prompt — the portal asks for your browser location on every page load. The extension stops that prompt. It never reads or stores your location, and the toolbar popup has a toggle to bring the prompt back.
 
 • Space events — with the toolbar popup's "Luma events in overview" toggle on, the overview also lists the space's upcoming public events, with an Event badge and the event description on expand.
+
+• What's new — the One Job menu's What's new row opens every version's release notes in a page of their own. After an update, the next portal visit shows a small dialog with the main changes of every version since the one before.
+
+• Where is Paul? — a small radar Easter egg at the bottom of the One Job menu (or press G). A glowing beam sweeps the workshop while Paul leads a crowd of people who are looking for him: a random 1–200 of them each time, splitting into groups and drifting back together. Two switches set the view: hide the radar and just watch the crowd, and keep them in the round scope or let them roam the whole screen. Everything is drawn in MotionLab blue.
 
 HOW TO USE
 
@@ -69,13 +76,13 @@ HOW TO USE
 4. Open that pin. The availability grid under the strip shows exact busy blocks and free time for the next 28 days; click a day column to jump to that week.
 5. Press O, or choose "Booking Overview" in the One Job menu, to see all pinned resources and your own bookings. Hover a booking there to book the slot just before or after it, and use the × on your own rows to cancel one.
 6. Choose "Resource statistics" in the One Job menu (or press S) to see the year heatmap and every resource colour-coded by booked hours per day.
-7. The toolbar icon opens the overview as a full page, lists your pins, and holds the nine toggles.
+7. The toolbar icon opens the overview as a full page, lists your pins, and holds the ten toggles.
 
 This build is for the MotionLab.Berlin members portal. Nexudus gives every space its own web address, so the extension is installed for one portal at a time and does nothing anywhere else.
 
 PRIVACY
 
-Nothing is sent to us. The extension has no servers, no analytics and no accounts. It reads your bookings from your own members portal using the session you are already signed in with, and keeps your pins and settings on your device. It creates or cancels a booking only when you confirm it in the overview's dialog, and that request goes to your own portal. The only other service it talks to is the space's public events calendar, for the optional event list. Full details: https://tiktuk.github.io/members-portal-you-had-one-job/privacy.html
+Nothing is sent to us. The extension has no servers, no analytics and no accounts. It reads your bookings from your own members portal using the session you are already signed in with, and keeps your pins and settings on your device. It creates or cancels a booking only when you confirm it in the overview's dialog, and that request goes to your own portal. The only other service it talks to is the space's public events calendar, for the optional event list. When the extension updates it stores the time and previous version on your device, only so the next portal visit can show what changed; that marker is cleared as soon as the visit reads it. Full details: https://tiktuk.github.io/members-portal-you-had-one-job/privacy.html
 
 PERMISSIONS
 
@@ -86,7 +93,7 @@ SUPPORT
 
 Found a bug or have a suggestion? Open an issue at https://github.com/tiktuk/members-portal-you-had-one-job/issues or email tukodeb@gmail.com.
 
-Version 1.2.0 — compare and book category resources in Caro Week View, use the quick-open picker and keyboard guide, and discover these features in the expanded tour. No new permissions.
+Version 1.3.0 — hide the portal's own calendar, catch up on release notes inside the extension, follow the CNC calendar's link to the feeds and speeds calculator, and find the "Where is Paul?" radar in MotionLab blue. No new permissions.
 ```
 
 **Category** [REQUIRED]
@@ -156,14 +163,14 @@ rejection reason.
      and it renders plain text: a markdown table pastes as pipes, a fenced block
      as backticks. Paste the block below verbatim. -->
 
-**Permissions justification** — 960 of 1,000 characters
+**Permissions justification** — 979 of 1,000 characters
 
 ```
 storage: keeps pins, popup toggles and view preferences (including machine colours, shortcuts and the week-grid layout), a cached resource list, the portal session and cached statistics booking times on the device. Local only; nothing synced or sent.
 https://motionlabberlin.spaces.nexudus.com/*: reads the resource list, public resource images and booking JSON for the portal the member is signed in to, to build the One Job resource browser, calendar header, overview cards and statistics, and to create or cancel the booking the member confirms in the overview or Caro Week View. JSON and images only, no HTML.
 https://api.luma.com/*: reads the space's public upcoming events for the overview. No account, no user data, no writes.
 content script on members.motionlab.berlin: the only site the extension runs on.
-web_accessible_resources https://members.motionlab.berlin/*: the page script, overview page and statistics stylesheet load into that portal page.
+web_accessible_resources https://members.motionlab.berlin/*: the page script, overview page, release-notes page and overlay stylesheets load into that portal page.
 ```
 
 <!-- Keep every permission to its own sentence when editing — the reviewer
@@ -249,7 +256,8 @@ https://github.com/tiktuk/members-portal-you-had-one-job
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.0 | 2026-11-26 | Category-based Caro Week View with Day/Week navigation, capacity lanes, booking and cancellation; quick open and keyboard feature help; expanded tour with a live picker preview. No new permissions. | Draft |
+| 1.3.0 | 2026-12-14 | Portal calendar switch, release notes inside the extension, CNC feeds and speeds link in calendar headers, the One Job menu rename, and the "Where is Paul?" radar Easter egg. No new permissions. | Draft |
+| 1.2.0 | 2026-11-26 | Category-based Caro Week View with Day/Week navigation, capacity lanes, booking and cancellation; quick open and keyboard feature help; expanded tour with a live picker preview. No new permissions. | Not submitted (superseded by 1.3.0) |
 | 1.1.1 | 2026-11-17 | Versioned patch after 1.1.0: the descriptions no longer promise a number of clicks and the release zip carries the version in its name. No new permissions. | Not submitted (superseded by 1.2.0) |
 | 1.1.0 | 2026-11-17 | Book the gap beside a booking and cancel your own bookings from the overview, resource statistics, the pins strip, the 4 × 28 calendar heatmap, a feature tour, a Resources menu rename and a Booking Overview nav item. No new permissions. | Not submitted (GitHub release only) |
 | 1.0.2 | 2026-11-06 | First store submission. Narrow permissions: `storage` plus the one portal and the space's events API; the "add another portal" field is gone. | Published |
@@ -281,6 +289,18 @@ After signing in, open https://members.motionlab.berlin/motionlabberlin/bookings
 The first visit starts a short feature tour (Skip or Escape closes it; the
 toolbar popup's Replay button starts it again). It points at the same things
 listed below.
+
+This version adds two read-only features and a switch, none of which write to
+the portal:
+
+- Release notes: the One Job menu's "What's new" row opens a page listing
+every version. A fresh install shows no after-update dialog, so it does not
+appear for you.
+- Portal calendar: the toolbar popup's "Portal calendar" switch hides the
+portal's own FullCalendar on booking pages. Toggle it off and on again to
+restore it.
+- Where is Paul? (bottom of the One Job menu, or press G): a radar animation
+with two switches, Scope and Circle/Full. It reads nothing.
 
 1. Click "One Job" in the top navigation (or the One Job button in the bottom
    bar on a narrow window) and open Resources. The submenu lists every resource
@@ -315,10 +335,10 @@ listed below.
    period; a resource tile opens that resource's calendar. Expand a group and
    choose "Statistics" under "Show all" to see the same screen scoped to that group.
 8. Press P for quick open or H for keyboard help and the feature guide. The
-   toolbar popup has nine toggles: calendar as default view, bookings
-   availability, Caro Week View, Luma events in the availability grid, Luma
-   events in overview, the machine colours in Caro Week View, the One Job
-   menu, single-key shortcuts and the location prompt block.
+   toolbar popup has ten toggles: calendar as default view, the portal
+   calendar, bookings availability, Luma events in the availability grid, Caro
+   Week View, the machine colours in Caro Week View, Luma events in overview,
+   the One Job menu, single-key shortcuts and the location prompt block.
 
 The extension runs on this portal only: the manifest names it in
 content_scripts.matches and asks for host access to just that site and to the
@@ -327,6 +347,11 @@ space's own booking API subdomain.
 
 ### Known Issues / Limitations
 
+- **`chrome.storage.local`, never `.sync`.** Nothing is uploaded to Google, so
+  the disclosure says "on the device". The update marker the background worker
+  writes (`onejob:notes-request`, `onejob:notes-from`) holds a timestamp and a
+  version number, is cleared by the next portal visit, and is listed in
+  `docs/privacy.md`.
 - **Needs a signed-in account.** A reviewer who is not given credentials sees
   the portal's login page and nothing else. Without a test account in the
   dashboard's notes field, expect a "does not appear to function" rejection.
@@ -353,9 +378,6 @@ space's own booking API subdomain.
   and the × on your own rows cancels one with the portal's own reasons. There
   is no undo inside the extension — rebook, or use the portal. Everything else
   stays read-only.
-- **`chrome.storage.local`, never `.sync`.** Nothing is uploaded to Google, so
-  the disclosure says "on the device".
-
 ### Rejection History
 
 | Date | Reason | Fix Applied | Resubmitted |
@@ -365,11 +387,11 @@ space's own booking API subdomain.
 ## Pre-Submission Checklist
 
 - [x] `manifest_version: 3`
-- [x] Version bumped to 1.2.0 and `package.json`, `src/manifest.json` and
+- [x] Version bumped to 1.3.0 and `package.json`, `src/manifest.json` and
       `CHANGELOG.md` agree (`npm test`)
 - [x] Manifest name and description match this document, description ≤ 132 chars
 - [x] ZIP is built from `src/` only — no `.git/`, `node_modules/`, tests,
-      screenshots, README, CHANGELOG or this file (36 files, ~178 KB)
+      screenshots, README, CHANGELOG or this file (41 files, ~197 KB)
 - [x] No remote code, no `eval`, no obfuscation; every file is in the package
 - [x] Every permission and host permission justified above
 - [x] Privacy policy published and the URL loads
@@ -377,7 +399,11 @@ space's own booking API subdomain.
       written in this file — the repo is public)
 - [ ] Screenshots 1–5 uploaded in the order listed
 - [ ] Data use disclosure in the dashboard matches the table above
-- [ ] ZIP uploaded from the `v1.2.0` GitHub release (not a local `dist/` build)
+- [ ] ZIP uploaded from the `v1.3.0` GitHub release (not a local `dist/` build)
 
-<!-- Release asset: pending the v1.2.0 tag and GitHub release; upload that release zip
+<!-- Release asset: pending the v1.3.0 tag and GitHub release; upload that release zip
      to the Web Store, not a local dist build. -->
+<!-- Screenshots 1, 2 and 4 were re-captured on 2026-12-14 (1280×800, from
+     tests/screenshots.html) because they still showed the old "Resources" /
+     "Booking Overview" navigation; 2 also shows the new CNC feeds and speeds
+     link. Screenshots 3 and 5 show overlays 1.3.0 did not change. -->

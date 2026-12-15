@@ -13,6 +13,50 @@
   globalThis.OneJobReleaseNotes = {
     "releases": [
       {
+        "version": "1.3.0",
+        "date": "2026-12-14",
+        "summary": [
+          "The portal menu is now **One Job**: Booking Overview, quick pick, Caro Week View, Yannik Kiosk View, statistics, keyboard help and the feature tour in one place, with the resource browser inside it.",
+          "The pinned-resource heatmap grew into a true availability grid: exact busy blocks over the next four weeks, free time at a glance and the next free slot named.",
+          "Release notes inside the extension: the main changes pop up after an update, and the One Job menu links to the full notes.",
+          "Calendar headers now name and picture the machine or category you are looking at.",
+          "CNC machining calendar headers link directly to the MotionLab feeds and speeds calculator.",
+          "Caro Week View now transposes into the horizontal **Yannik Kiosk View**: days and machines run down the page while time runs left to right, with the same booking tools; **C** and **Y** open the vertical or horizontal layout directly.",
+          "A **Portal calendar** switch in the toolbar popup hides the portal's own calendar on booking pages, leaving only the pins strip, the availability grid and the extension's own header.",
+          "**Where is Paul?**, hidden at the bottom of the One Job menu (or press **G**): a radar with a random crowd of up to 200 people looking for him. Switch the radar off, or let them roam the whole screen."
+        ],
+        "sections": [
+          {
+            "name": "Added",
+            "bullets": [
+              "**Where is Paul?**, an Easter egg at the bottom of the One Job menu. A full-screen radar console sweeps a glowing beam over the workshop while Paul leads a flock of dots around it: each one follows whoever is nearest ahead instead of Paul himself, so the crowd spreads out and keeps splitting into smaller groups and merging again, and now and then somebody loses heart and drops back before picking the trail up. Every blip lights up under the beam and fades away again until the next pass, all in the same colour; Paul's is a little larger, because he is very tall. The legend sits under the title and claims a random 1–200 people are looking for him each time it opens, with one dot per person; past 80 they are thinned, each remaining blip standing for a handful and drawn a little larger. **G** opens it from anywhere on the portal. Two switches set the view independently: **Scope** shows or hides the radar rings and beam, and **Circle / Full** keeps the boids inside the round area or lets them roam the whole overlay — so you can watch them loose with no radar at all. In Full the crowd moves in a rectangle that matches the screen (never an ellipse), and the rings stay circles, the largest one sized to circumscribe the screen so its beam lights every edge and corner. The console is drawn in MotionLab blue (`#2684C4`) rather than the portal's orange. The scope pauses in a background tab and starts on a still frame, with a notice, when the system asks for reduced motion.",
+              "**Yannik Kiosk View**, a horizontal layout for the category week grid. The header's layout switch (or `v`/`y`) transposes the same model: days and resource lanes run downwards while time runs left to right. The choice is remembered in the week-view settings, and click/keyboard booking, capacity lanes, machine colours, workshop reservations, Luma bands, day/week navigation and the current-time line work in both orientations because both renderers share the same model, slot logic, cell builder and dialogs. **C** and the Caro menu row open or select the vertical layout; **Y** and the Yannik Kiosk menu row open or select the horizontal one, switching an already-open week view in place.",
+              "The toolbar popup gains a **Portal calendar** switch that hides the portal's own calendar on booking pages: the FullCalendar grid along with its header, the week navigation, the type title, the book from/until and filter toolbar and the View menu — everything in the content area except the pins strip, the availability grid and the extension's own calendar header. Everything is only hidden, never removed, so the portal's React app never notices and turning the switch back on restores it.",
+              "The single-resource calendar header notes when a resource has several bookable units (for example, `3 bookable units`).",
+              "The single-resource calendar header shows the resource's image at the right.",
+              "Calendar headers can show scoped external tools as useful links, configured in `config.usefulLinks` by resource type, category and optionally resource id. The first one links CNC Machining and its machines to the MotionLab CNC Feeds & Speeds Calculator.",
+              "Release notes inside the extension. A **What's new** row in the One Job menu's support section (and a quick-open entry) opens the full notes — a standalone page with every version, its summary and the detailed sections — and the toolbar popup shows the running version next to a Release notes row of its own. After an update, the next portal visit opens a small dialog with the summary bullets of every version since the one before, once; the background worker records the update (`chrome.runtime.onInstalled`), and dismissing or updating again is the end of it. The notes are generated from `CHANGELOG.md` into `src/lib/release-notes.js` (`npm run notes`), including the new per-release `**Summary**` bullets written for members; `tests/release-notes.test.mjs` fails when the file drifts."
+            ]
+          },
+          {
+            "name": "Changed",
+            "bullets": [
+              "The week view overlay is top-aligned, so the shorter horizontal Yannik Kiosk layout no longer floats in the middle of a large screen.",
+              "Overlays and dialogs dim the portal much more while they are open (72–75% black instead of 42–45%), so the week grid, overview, statistics, quick pick, menu sheet, keyboard help and booking dialogs stand out from the page behind.",
+              "The portal navigation's **Resources** menu is now **One Job**, a feature menu with Booking Overview, Quick Pick Resource, Caro Week View, Resource statistics, keyboard help and a Feature tour replay up front; the resource type and group browser is its nested **Resources** section. Menu rows show single-key shortcut hints and support arrow-key navigation.",
+              "The pinned-resource bookings heatmap is now an availability grid: bookings and workshop reservations are drawn as continuous blocks at their exact start and end times over the next 28 days, blank space reads as free time, overlapping blocks sit side by side, and a summary line names the next free slot of at least half an hour (including one open now). The elapsed part of today is muted with a line at the current time. On a multi-unit resource, overlapping bookings take capacity lanes and a time is treated as unavailable only once every unit is booked. The visible axis is 06:00–24:00, tooltips use Caro Week View's wording, including the booker and Luma event names, and the calendar week in view is tinted across the grid. The grid window no longer includes last week. The popup and keyboard guide call the feature *Resource availability* / *Luma events in availability grid*."
+            ]
+          },
+          {
+            "name": "Fixed",
+            "bullets": [
+              "A workshop or resource event now consumes every unit of a multi-unit resource, so its hatched block fills the capacity lanes in Caro Week View and the availability grid instead of looking like one booking.",
+              "Workshop blocks actually reach the `event: true` merge everywhere: the bookings feed only carries those records when asked with `includeEventBlocks=true`, so a reservation the events endpoint does not echo still showed on the portal's calendar but never in Caro Week View, the overview or the pinned-resource day grid. A block the portal draws as a plain \"Event\" (its feed copy only repeats the machine's name) is labelled the same way, and the events feed's workshop name wins over the machine copy of the same span instead of drawing twice on a linked column."
+            ]
+          }
+        ]
+      },
+      {
         "version": "1.2.0",
         "date": "2026-11-26",
         "summary": [

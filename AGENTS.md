@@ -102,15 +102,16 @@ dashboard's notes field and, if they need to live on disk, into
   week, per-day per-resource blocks, hour window, own/linked/reserved flags,
   Luma bands) plus `slotAt` (what a click on a column means); pure, loaded by
   the content script and the tests.
-- `src/lib/radar.js` — the "Where is Paul?" model: Paul leads a boids flock
-  (separation, alignment, cohesion) around the scope; seeded and pure, loaded
-  by the content script and the tests.
+- `src/lib/radar.js` — the "Where is Paul?" model: Paul leads a boids crowd
+  (separation, alignment, cohesion, neighbour-following) around a disc or a
+  rectangle; seeded and pure, loaded by the content script and the tests.
 - `src/lib/booking-dialog.js` — the booking and cancel dialogs as
   `OneJobBookingDialog.create(host)`; shared by the overview and the week view.
 - `src/lib/weekgrid-view.js` — the category week view UI as
   `OneJobWeekGridView.mount(root, { scope })`; only mounted in the overlay.
 - `src/lib/radar-view.js` — the radar UI as `OneJobRadarView.mount(root)`: the
-  scope, dots, sweep, legend and the rAF loop; only mounted in the overlay.
+  scope, dots, sweep, legend, the Scope and Circle/Full switches and the rAF
+  loop; only mounted in the overlay.
 - `src/lib/overview-view.js` — the overview UI (shell, fetching, rendering) as
   `OneJobOverviewView.mount(root, { variant: "page" | "panel" })`; shared by the
   standalone page and the in-portal overlay.
@@ -152,7 +153,7 @@ dashboard's notes field and, if they need to live on disk, into
   buttons, notices and footer.
 - `src/radar.css` — the radar scope's own styles, also loaded after
   `overview.css`; the scope stays a dark screen in both themes.
-- `src/popup.*` — toolbar settings UI (nine toggles, the tour replay row, the
+- `src/popup.*` — toolbar settings UI (ten toggles, the tour replay row, the
   release-notes row and version, group cache status, link to the pinned
   overview).
 - `tests/` — `node --test` suites plus browser harnesses: `fixture.html`
@@ -1129,44 +1130,60 @@ dashboard's notes field and, if they need to live on disk, into
 
 - The last row of the One Job menu's support section opens a radar scope
   (`openRadarOverlay()` → `kind: "radar"`, stylesheets `overview.css` +
-  `radar.css`). Deliberately no keyboard shortcut: it is a menu find, not a
-  feature to advertise, and adding one would spend a global key on it.
+  `radar.css`), and **G** (`config.radar.shortcut`) opens it from anywhere. The
+  key sits in `GLOBAL_KEYS`, in the keyboard help and as a hint on the menu row,
+  so the week view's *Category* scope button, which also preferred `g`, takes
+  the next free letter (`modeShortcut()` in `weekgrid-view.js`).
 - `lib/radar.js` is a boids model: Paul is the leading bird touring random
-  waypoints on the outer half of the scope, and every member separates, aligns
-  and gathers with its neighbours while steering after a point just behind him
-  (with velocity matching, so the flock trails instead of stopping and
-  starting). Separation is deliberately soft, so blips may overlap and merge.
-  Each bird has its own perception radius, speed, follow distance, alignment
-  and cohesion factors, which lets subgroups form, drift apart and merge again
-  instead of moving as one rigid block. Nothing is scripted and collisions are
-  not prevented — the flock is emergent. `tests/radar.test.mjs` checks that it
-  stays together behind him, remains aligned, keeps moving and never leaves the
-  disc. Dots turn back at `edgeRadius` and are clamped inside `options.radius`.
-- The model is seeded and deterministic (`create({ seed })`); `Ping` calls
-  `scatter()` to re-deal the room. `blipCharge()` gives every dot the same
-  phosphor decay: 1 as the beam crosses it, then `exp(-since/persistence)`
-  until the next pass. `angleOf()` measures clockwise from 12 o'clock so a
-  blip peaks exactly under the beam (a conic gradient starts at the top too;
-  plain `atan2(y, x)` would be a quarter turn out). Paul and the members fade
-  and glow identically and share one colour; Paul's dot is a little larger
-  (`.radar-dot.is-paul`), the legend's first swatch matches it, and there is no
-  label on his dot.
-- `lib/radar-view.js` draws the SVG rings, the rotating conic-gradient beam and
-  the dots from `requestAnimationFrame`; dots move with `transform` (not
-  `left`/`top`) so the loop stays on the compositor, and their glow comes from
-  a `--charge` custom property set from `blipCharge()`. The console fills the
-  overlay: the scope takes `min(100%, 100dvh - 3rem)` and the title, controls
-  and legend float over it in `.radar-hud`, with a scrim so the chrome stays
-  readable. The Pause/Play button is the required stop control for an
-  animation that runs on its own; the loop also pauses on `visibilitychange`.
-  Under `prefers-reduced-motion: reduce` it starts paused on a single static
-  frame with every blip held at a readable charge (a note, a working Ping and
-  the Play opt-in). Keep the loop's `dt` clamped — a backgrounded tab must not
-  age the model by the whole gap.
+  waypoints, and every person separates, aligns and gathers with neighbours
+  while following **the nearest neighbour ahead that is nearer to Paul than
+  they are** (Paul himself when nobody is in sight), plus a weak standing pull
+  toward Paul (`paulPull`). Both matter: following Paul directly gave one tight
+  knot, following any neighbour let strings of people drift along the edges of
+  the area. Some people lose heart for a few seconds (`hangBackChance`), which
+  is what splits the crowd into sub-flocks. Separation is soft, so blips may
+  overlap. Nothing is scripted. `tests/radar.test.mjs` checks that the crowd
+  stays near him in loose groups, splits and recombines, never leaves its
+  area and does not queue along the walls.
+- The area is `state.area`: the unit disc (`{ shape: "disc" }`) or a rectangle
+  with half-extents `{ x: width / height, y: 1 }`. `setArea()` rescales the
+  dots so they keep their place on screen. A rectangle is a real rectangle —
+  stretching the disc per axis draws an ellipse, which is the bug this replaced.
+- The model is seeded and deterministic (`create({ seed })`). `blipCharge()`
+  gives every dot the same phosphor decay: 1 as the beam crosses it, then
+  `exp(-since/persistence)` until the next pass. `angleOf()` measures clockwise
+  from 12 o'clock so a blip peaks exactly under the beam (a conic gradient
+  starts at the top too; plain `atan2(y, x)` would be a quarter turn out). Paul
+  and the people fade and glow identically and share one colour; Paul's dot is
+  a little larger (`.radar-dot.is-paul`), and there is no label on his dot.
+- `lib/radar-view.js` rolls a random 1–200 people each time it opens
+  (`config.radar.seekers` is the range) and draws one dot per person, thinned
+  above `DOT_CAP` so each blip stands for a handful (`--weight`). Two
+  independent switches in the console set the view: **Scope** (rings, beam and
+  glow on or off, class `is-scopeless`) and **Circle / Full** (the area the
+  crowd moves in, class `is-full`). There is deliberately no Ping or Pause:
+  the loop pauses on `visibilitychange` and starts on a still frame under
+  `prefers-reduced-motion: reduce`, with a notice.
+- Scale is uniform: half the scene's height is one model unit, so nothing is
+  stretched. In Full the rings and the beam are circles sized to the screen's
+  diagonal (`--radar-diag`), so the outer ring circumscribes the overlay and
+  the beam lights every edge; `--radar-k` keeps their line weight constant.
+  Dots move with `transform` (not `left`/`top`) so the loop stays on the
+  compositor, and their glow comes from a `--charge` custom property. Keep the
+  loop's `dt` clamped — a backgrounded tab must not age the model by the gap.
+- The toggle buttons must exist before `applyToggles()` labels them; calling it
+  while the shell is still being built left them blank until the first click.
 - The view is mounted only in the portal overlay, so it is checked in
-  `tests/fixture.html`: open the One Job menu, click **Where is Paul?**, and try
-  both the dropdown and the narrow-window sheet. There is no store screenshot
-  and no popup row for it.
+  `tests/fixture.html` or the screenshots harness: mount `OneJobRadarView` in a
+  shadow root with `overview.css` and `radar.css`, and try all four
+  combinations. There is no store screenshot and no popup row for it.
+- The scope's own palette is MotionLab blue (`#2684C4`), not the portal's brand
+  orange: `--radar-paul` is a lighter tint (`#6fb6e8`) so the dots glow on the
+  dark screen, and every line, glow and beam stop is `rgba(38, 132, 196, …)`.
+  Change them together; the radar is the one screen that does not take its
+  colours from `--bs-*`. A plain
+  `python3 -m http.server` lets the browser cache old scripts between edits;
+  serve with `Cache-Control: no-store` when iterating.
 
 ## Release notes
 

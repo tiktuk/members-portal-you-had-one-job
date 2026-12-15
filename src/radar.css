@@ -6,9 +6,9 @@
 
 .radar {
   /* The scope is a dark screen in both themes, like the radar it imitates. */
-  --radar-paul: #ffb27a;
+  --radar-paul: #6fb6e8;
   --radar-screen: #05080a;
-  --radar-line: rgba(255, 122, 51, 0.34);
+  --radar-line: rgba(38, 132, 196, 0.34);
 }
 
 .radar.is-panel {
@@ -52,12 +52,12 @@
   overflow: hidden;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 50%, rgba(255, 122, 51, 0.07), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(38, 132, 196, 0.07), transparent 62%),
     radial-gradient(circle at 50% 50%, #0d1510 0%, var(--radar-screen) 76%);
   box-shadow:
     inset 0 0 5rem rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(255, 122, 51, 0.24),
-    0 0 4rem rgba(255, 122, 51, 0.1);
+    0 0 0 1px rgba(38, 132, 196, 0.24),
+    0 0 4rem rgba(38, 132, 196, 0.1);
 }
 
 /* Full: the boids' area is the whole overlay instead of the circle. */
@@ -131,18 +131,18 @@
 }
 
 .radar-rim {
-  stroke: rgba(255, 122, 51, 0.5);
+  stroke: rgba(38, 132, 196, 0.5);
   stroke-width: calc(0.8 * var(--radar-k, 1));
 }
 
 .radar-axis {
   fill: none;
-  stroke: rgba(255, 122, 51, 0.2);
+  stroke: rgba(38, 132, 196, 0.2);
   stroke-width: calc(0.35 * var(--radar-k, 1));
 }
 
 .radar-tick {
-  stroke: rgba(255, 122, 51, 0.3);
+  stroke: rgba(38, 132, 196, 0.3);
   stroke-width: calc(0.5 * var(--radar-k, 1));
 }
 
@@ -153,11 +153,11 @@
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
-    rgba(255, 122, 51, 0) 0deg 272deg,
-    rgba(255, 122, 51, 0.06) 296deg,
-    rgba(255, 122, 51, 0.18) 326deg,
-    rgba(255, 122, 51, 0.42) 352deg,
-    rgba(255, 122, 51, 0.62) 360deg
+    rgba(38, 132, 196, 0) 0deg 272deg,
+    rgba(38, 132, 196, 0.06) 296deg,
+    rgba(38, 132, 196, 0.18) 326deg,
+    rgba(38, 132, 196, 0.42) 352deg,
+    rgba(38, 132, 196, 0.62) 360deg
   );
   transform: rotate(0deg);
   transform-origin: 50% 50%;
@@ -173,10 +173,10 @@
   left: 50%;
   width: 2px;
   transform: translateX(-50%);
-  background: linear-gradient(to bottom, rgba(255, 200, 158, 0.98), rgba(255, 122, 51, 0.08));
+  background: linear-gradient(to bottom, rgba(175, 219, 250, 0.98), rgba(38, 132, 196, 0.08));
   box-shadow:
-    0 0 0.6rem 0.1rem rgba(255, 122, 51, 0.6),
-    0 0 2rem 0.3rem rgba(255, 122, 51, 0.18);
+    0 0 0.6rem 0.1rem rgba(38, 132, 196, 0.6),
+    0 0 2rem 0.3rem rgba(38, 132, 196, 0.18);
 }
 
 .radar-dot {
@@ -293,8 +293,8 @@
 }
 
 .radar-hud .radar-toggles .button[aria-pressed="true"] {
-  border-color: rgba(255, 122, 51, 0.55);
-  background: rgba(255, 122, 51, 0.18);
+  border-color: rgba(38, 132, 196, 0.55);
+  background: rgba(38, 132, 196, 0.18);
   color: var(--radar-paul);
 }
 
@@ -309,7 +309,7 @@
 .radar-hud .button:hover,
 .radar-hud .button:focus-visible {
   border-color: var(--radar-paul);
-  background: rgba(255, 122, 51, 0.14);
+  background: rgba(38, 132, 196, 0.14);
   color: var(--radar-paul);
 }
 
@@ -351,7 +351,7 @@
   height: 0.55rem;
   border-radius: 50%;
   background: var(--radar-paul);
-  box-shadow: 0 0 0.5rem rgba(255, 122, 51, 0.7);
+  box-shadow: 0 0 0.5rem rgba(38, 132, 196, 0.7);
 }
 
 .radar-swatch.is-paul {

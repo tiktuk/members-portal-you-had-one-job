@@ -98,7 +98,7 @@ It does eight things:
    the Django dashboard. The toolbar popup is the only place this is switched;
    the overview header has no events toggle of its own.
 
-The nine toggles live in the toolbar popup; pins are managed from the strip at
+The ten toggles live in the toolbar popup; pins are managed from the strip at
 the top of the page, the One Job menu's Resources section and the **P**
 quick-open picker. The overview page uses the portal session the content
 script mirrors into extension storage, so open the portal once while signed in.

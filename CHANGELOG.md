@@ -9,6 +9,8 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-14
+
 **Summary**
 
 - The portal menu is now **One Job**: Booking Overview, quick pick, Caro Week View, Yannik Kiosk View, statistics, keyboard help and the feature tour in one place, with the resource browser inside it.
@@ -17,6 +19,8 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 - Calendar headers now name and picture the machine or category you are looking at.
 - CNC machining calendar headers link directly to the MotionLab feeds and speeds calculator.
 - Caro Week View now transposes into the horizontal **Yannik Kiosk View**: days and machines run down the page while time runs left to right, with the same booking tools; **C** and **Y** open the vertical or horizontal layout directly.
+- A **Portal calendar** switch in the toolbar popup hides the portal's own calendar on booking pages, leaving only the pins strip, the availability grid and the extension's own header.
+- **Where is Paul?**, hidden at the bottom of the One Job menu (or press **G**): a radar with a random crowd of up to 200 people looking for him. Switch the radar off, or let them roam the whole screen.
 
 ### Added
 
@@ -37,6 +41,7 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
   with no radar at all. In Full the crowd moves in a rectangle that matches the
   screen (never an ellipse), and the rings stay circles, the largest one
   sized to circumscribe the screen so its beam lights every edge and corner.
+  The console is drawn in MotionLab blue (`#2684C4`) rather than the portal's orange.
   The scope pauses in a background tab and starts on a still frame, with a
   notice, when the system asks for reduced motion.
 - **Yannik Kiosk View**, a horizontal layout for the category week grid. The
