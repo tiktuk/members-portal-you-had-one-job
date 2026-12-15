@@ -90,6 +90,30 @@ test("a centred card stays inside a viewport smaller than itself", () => {
   assert.equal(position.left, 12);
 });
 
+test("the tour covers both week layouts and never mentions the radar", () => {
+  const content = readFileSync(join(src, "content.js"), "utf8");
+  const steps = content.slice(content.indexOf("function tourSteps"), content.indexOf("function heatmapBody"));
+  const ids = [...steps.matchAll(/id: "([a-z-]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(ids, ["intro", "pin", "heatmap", "week-entry", "week-view", "kiosk", "kiosk-view"]);
+
+  // The Caro step, then the switch and the Yannik view it produces.
+  assert.match(content, /tourWeekStep\(\), tourKioskStep\(\), tourKioskViewStep\(\)\)/);
+  assert.match(content, /activeOverlay\?\.view\?\.setLayoutMode\?\.\("horizontal"\)/);
+  // Back returns to Caro rather than leaving a Yannik view behind.
+  assert.match(content, /if \(reason === "back"\) activeOverlay\?\.view\?\.setLayoutMode\?\.\("vertical"\)/);
+
+  const body = content.slice(content.indexOf("function tourKioskStep"), content.indexOf("function heatmapBody"));
+  assert.doesNotMatch(body, /radar|Paul/i);
+  assert.doesNotMatch(steps, /radar|Paul/i);
+});
+
+test("the tour's shortcuts come from config, not hard-coded letters", () => {
+  const content = readFileSync(join(src, "content.js"), "utf8");
+  const tour = content.slice(content.indexOf("function tourSteps"), content.indexOf("function tourQuickOpenStep"));
+  assert.match(tour, /shortcutLabel\(SHORTCUTS\.week\)/);
+  assert.match(tour, /shortcutLabel\(SHORTCUTS\.kiosk\)/);
+});
+
 test("the tour refuses to start without steps or a document", () => {
   const tour = loadTour();
   assert.equal(tour.start({ steps: [] }), null);

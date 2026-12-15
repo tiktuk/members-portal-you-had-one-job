@@ -129,6 +129,9 @@
       machineColors: true,
       /** Default time-axis layout; the view's layout switch stores the choice. */
       layout: "vertical",
+      /** Single-key shortcuts that open or select each layout. */
+      shortcut: "c",
+      horizontalShortcut: "y",
       label: "Caro Week View",
       horizontalLabel: "Yannik Kiosk View",
       verticalShortLabel: "Caro",
@@ -152,7 +155,7 @@
      */
     onboarding: {
       enabled: true,
-      version: 2,
+      version: 3,
       delayMs: 900,
       /**
        * The settings the tour's settings step previews, in the popup's order.

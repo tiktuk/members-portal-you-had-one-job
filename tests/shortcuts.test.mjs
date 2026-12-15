@@ -79,8 +79,12 @@ test("C and Y open or select the vertical and horizontal week layouts", () => {
   const content = readFileSync(join(here, "..", "src", "content.js"), "utf8");
   const viewSource = readFileSync(join(here, "..", "src", "lib", "weekgrid-view.js"), "utf8");
 
-  assert.match(content, /if \(K\.matches\(event, "c"\)\) \{\n[\s\S]{0,260}?layout: "vertical"/);
-  assert.match(content, /if \(K\.matches\(event, "y"\)\) \{\n[\s\S]{0,260}?layout: "horizontal"/);
+  // The keys come from config.weekGrid so the tour and the keyboard help quote
+  // the same ones; the defaults are still C and Y.
+  assert.match(content, /week: parseShortcut\(cfg\.weekGrid\?\.shortcut \|\| "c"\)/);
+  assert.match(content, /kiosk: parseShortcut\(cfg\.weekGrid\?\.horizontalShortcut \|\| "y"\)/);
+  assert.match(content, /if \(K\.matches\(event, SHORTCUTS\.week\.key\)\) \{\n[\s\S]{0,260}?layout: "vertical"/);
+  assert.match(content, /if \(K\.matches\(event, SHORTCUTS\.kiosk\.key\)\) \{\n[\s\S]{0,260}?layout: "horizontal"/);
   assert.match(
     content,
     /if \(activeOverlay\?\.kind === "week"\) \{\n\s*if \(layout\) activeOverlay\.view\?\.setLayoutMode\?\.\(layout\);/,

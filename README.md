@@ -30,8 +30,9 @@ It does eight things:
    the chip unpins it. While one resource is shown alone, the strip ends with
    *Show all CNC Machining*, which keeps the category in view instead of jumping
    to the first resource of the whole type. The first time you open the portal, a
-   short tour pins one machine, shows its availability grid, Caro Week View,
-   overview booking tools, settings, the live quick picker and keyboard help;
+   short tour pins one machine, shows its availability grid, Caro Week View and
+   its Yannik Kiosk layout, the overview booking tools, settings, the live quick
+   picker and keyboard help;
    **Feature tour** in the menu or *Replay* in the popup brings it back.
 3. **Pinned resources overview.** An overview shows every pinned resource as a
    card with its bookings and workshop reservations for the next 14 days,

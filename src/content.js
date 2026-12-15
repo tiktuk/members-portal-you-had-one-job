@@ -315,8 +315,8 @@
 
     if (state.settings.weekGrid !== false && globalThis.OneJobWeekGridView) {
       bindings.push(
-        { key: "c", label: cfg.weekGrid?.label || "Caro Week View" },
-        { key: "y", label: cfg.weekGrid?.horizontalLabel || "Yannik Kiosk View" },
+        { key: SHORTCUTS.week.key, label: cfg.weekGrid?.label || "Caro Week View" },
+        { key: SHORTCUTS.kiosk.key, label: cfg.weekGrid?.horizontalLabel || "Yannik Kiosk View" },
         { key: "b", label: "Book a slot" },
       );
     }
@@ -411,7 +411,7 @@
       );
       return;
     }
-    if (K.matches(event, "c")) {
+    if (K.matches(event, SHORTCUTS.week.key)) {
       if (state.settings.weekGrid === false || !globalThis.OneJobWeekGridView) return;
       event.preventDefault();
       closeMenu();
@@ -419,7 +419,7 @@
       openWeekOverlay({ scope: defaultWeekScope(), layout: "vertical" });
       return;
     }
-    if (K.matches(event, "y")) {
+    if (K.matches(event, SHORTCUTS.kiosk.key)) {
       if (state.settings.weekGrid === false || !globalThis.OneJobWeekGridView) return;
       event.preventDefault();
       closeMenu();
@@ -1361,7 +1361,8 @@
   const SHORTCUTS = {
     overview: parseShortcut(cfg.overview?.shortcut || "alt+o"),
     stats: parseShortcut(cfg.stats?.shortcut || "alt+s"),
-    week: parseShortcut("c"),
+    week: parseShortcut(cfg.weekGrid?.shortcut || "c"),
+    kiosk: parseShortcut(cfg.weekGrid?.horizontalShortcut || "y"),
     today: parseShortcut("t"),
     radar: parseShortcut(cfg.radar?.shortcut || "g"),
   };
@@ -1980,7 +1981,7 @@
       globalThis.OneJobWeekGridView &&
       (group || calendarScope() || fallbackWeekScope())
     ) {
-      steps.push(tourWeekEntryStep(group), tourWeekStep());
+      steps.push(tourWeekEntryStep(group), tourWeekStep(), tourKioskStep(), tourKioskViewStep());
     }
     steps.push(
       tourOverviewEntryStep(),
@@ -2095,6 +2096,62 @@
     };
   }
 
+  /**
+   * The week view has two layouts; the previous step showed Caro, so this one
+   * points at the switch. Next flips the open view to Yannik Kiosk.
+   */
+  function tourKioskStep() {
+    const horizontal = () => tourOverlayQuery('[data-layout-mode="horizontal"]');
+    return {
+      id: "kiosk",
+      title: "Turn the week on its side",
+      body: () =>
+        `Yannik Kiosk View is the same week grid with time running left to right: days and machines stack down the page, which suits a wide screen. ${
+          state.settings.singleKeyShortcuts === false
+            ? "Switch layouts with this button, or turn on Single-key shortcuts to use the key anywhere."
+            : `Press ${shortcutLabel(SHORTCUTS.kiosk)} to switch layouts, here or anywhere.`
+        } Next switches this view.`,
+      enter: () => {
+        closeMenu();
+        closeSheet();
+        if (!activeOverlay?.view?.setLayoutMode) openWeekOverlay({ scope: tourWeekScope(), fromTour: true });
+        // Step back to Caro first, so the switch in this step's target really
+        // changes the view and does not look like a no-op.
+        activeOverlay?.view?.setLayoutMode?.("vertical");
+      },
+      target: () => horizontal() || tourOverlayQuery(".wg-scroll") || tourOverlayQuery(".page-header"),
+      primaryLabel: "Switch to Yannik",
+      onPrimary: (tour) => {
+        activeOverlay?.view?.setLayoutMode?.("horizontal");
+        tour.next();
+      },
+      missingMs: 10000,
+    };
+  }
+
+  /** The switched view, so the member sees what the last step described. */
+  function tourKioskViewStep() {
+    const horizontal = () => tourOverlayQuery('[data-layout-mode="horizontal"]');
+    return {
+      id: "kiosk-view",
+      title: "Yannik Kiosk View",
+      body: () =>
+        `Days run down the page and time runs left to right, with the same booking tools as Caro. The layout you pick here is remembered for next time. ${
+          state.settings.singleKeyShortcuts === false
+            ? `Turn on Single-key shortcuts to use ${shortcutLabel(SHORTCUTS.week)} for Caro and ${shortcutLabel(SHORTCUTS.kiosk)} for Yannik.`
+            : `${shortcutLabel(SHORTCUTS.week)} opens Caro and ${shortcutLabel(SHORTCUTS.kiosk)} opens Yannik from anywhere.`
+        }`,
+      enter: () => activeOverlay?.view?.setLayoutMode?.("horizontal"),
+      // Back returns to the Caro step's view; leaving for good closes it.
+      leave: (reason) => {
+        if (reason === "back") activeOverlay?.view?.setLayoutMode?.("vertical");
+        else closeOverlay();
+      },
+      target: () => horizontal() || tourOverlayQuery(".wg-scroll") || tourOverlayQuery(".page-header"),
+      missingMs: 10000,
+    };
+  }
+
   function heatmapBody() {
     if (dayGridMounted()) {
       return "This is the 28-day availability grid: blank time is free and the exact busy blocks are drawn at their real times. The line above names the next free slot. A black strip marks a Luma event, green is your booking and orange hatching a workshop reservation. Click a day to open its week.";
@@ -2200,8 +2257,8 @@
       title: "Jump anywhere with P",
       body: () =>
         state.settings.singleKeyShortcuts === false
-          ? "Use the button below to preview Quick Pick Resource. Turn on Single-key shortcuts in the toolbar popup to use P for the picker and H for help; Alt+O and Alt+S still work while it is off. Search pinned resources, categories, pages or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour."
-          : "Press P while you're not typing, or try Quick Pick Resource below. Search pinned resources, categories, pages or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour. H or ? opens the shortcut list and feature guide.",
+          ? "Use the button below to preview Quick Pick Resource. Turn on Single-key shortcuts in the toolbar popup to use P for the picker and H for help; Alt+O and Alt+S still work while it is off. Search pinned resources, categories, pages, the two week layouts, What's new or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour."
+          : "Press P while you're not typing, or try Quick Pick Resource below. Search pinned resources, categories, pages, the two week layouts, What's new or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour. H or ? opens the shortcut list and feature guide.",
       enter: () => {
         closeMenu();
         closeSheet();

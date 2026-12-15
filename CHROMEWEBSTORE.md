@@ -36,7 +36,7 @@ FEATURES
 
 • Pin a resource — expand a group, press the pin next to a resource you book often, and it moves to a strip at the top of every portal page, visible without opening the menu. Clicking a pin opens the calendar with only that resource, so there is no horizontal scrolling through every machine of the type; while that view is open the strip also offers "Show all" for the resource's group.
 
-• First-run tour — the first time you open the portal, a short tour pins a machine, shows its availability grid, compares a category in Caro Week View, demonstrates booking and cancellation in the overview, previews the toolbar settings, offers a button to try the live quick picker, and introduces keyboard help. Replay it from the One Job menu or the toolbar popup.
+• First-run tour — the first time you open the portal, a short tour pins a machine, shows its availability grid, compares a category in Caro Week View and turns it into the horizontal Yannik Kiosk View, demonstrates booking and cancellation in the overview, previews the toolbar settings, offers a button to try the live quick picker, and introduces keyboard help. Replay it from the One Job menu or the toolbar popup.
 
 • Pinned resources overview — one card per pinned resource with its bookings and workshop reservations for the next 14 days, grouped by day. Open it from "Booking Overview" in the One Job menu, press O, or use the corner shortcut help. Each card links to that resource's calendar, and its × button unpins it.
 
@@ -256,7 +256,7 @@ https://github.com/tiktuk/members-portal-you-had-one-job
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.3.0 | 2026-12-14 | Portal calendar switch, release notes inside the extension, CNC feeds and speeds link in calendar headers, the One Job menu rename, and the "Where is Paul?" radar Easter egg. No new permissions. | Draft |
+| 1.3.0 | 2026-12-14 | Portal calendar switch, release notes inside the extension, CNC feeds and speeds link in calendar headers, the One Job menu rename, Yannik Kiosk View in the first-run tour, and the "Where is Paul?" radar Easter egg in MotionLab blue. No new permissions. | Draft |
 | 1.2.0 | 2026-11-26 | Category-based Caro Week View with Day/Week navigation, capacity lanes, booking and cancellation; quick open and keyboard feature help; expanded tour with a live picker preview. No new permissions. | Not submitted (superseded by 1.3.0) |
 | 1.1.1 | 2026-11-17 | Versioned patch after 1.1.0: the descriptions no longer promise a number of clicks and the release zip carries the version in its name. No new permissions. | Not submitted (superseded by 1.2.0) |
 | 1.1.0 | 2026-11-17 | Book the gap beside a booking and cancel your own bookings from the overview, resource statistics, the pins strip, the 4 × 28 calendar heatmap, a feature tour, a Resources menu rename and a Booking Overview nav item. No new permissions. | Not submitted (GitHub release only) |
