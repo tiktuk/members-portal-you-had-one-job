@@ -13,6 +13,22 @@
   globalThis.OneJobReleaseNotes = {
     "releases": [
       {
+        "version": "1.3.1",
+        "date": "2026-12-15",
+        "summary": [
+          "The first-run tour now walks through **Yannik Kiosk View** as well: after Caro Week View it flips the same week grid on its side so time runs left to right."
+        ],
+        "sections": [
+          {
+            "name": "Changed",
+            "bullets": [
+              "The first-run feature tour covers **Yannik Kiosk View**: after Caro Week View it points at the layout switch, flips the open view to Yannik with its primary button, and shows the horizontal week grid; Back returns to Caro. The tour is versioned, so members who have seen it before see it once more. The radar is deliberately left out of the tour.",
+              "The week-view shortcuts come from `config.weekGrid`, so the tour, the keyboard help and the key handler quote the same letters."
+            ]
+          }
+        ]
+      },
+      {
         "version": "1.3.0",
         "date": "2026-12-14",
         "summary": [
@@ -27,16 +43,6 @@
         ],
         "sections": [
           {
-            "name": "Changed",
-            "bullets": [
-              "The first-run tour now covers **Yannik Kiosk View**: after Caro Week View it points at the layout switch, flips the open view to Yannik, and shows the horizontal week grid. The tour is versioned, so members who have seen it before see it once more, and the radar is deliberately left out of it.",
-              "The week view overlay is top-aligned, so the shorter horizontal Yannik Kiosk layout no longer floats in the middle of a large screen.",
-              "Overlays and dialogs dim the portal much more while they are open (72–75% black instead of 42–45%), so the week grid, overview, statistics, quick pick, menu sheet, keyboard help and booking dialogs stand out from the page behind.",
-              "The portal navigation's **Resources** menu is now **One Job**, a feature menu with Booking Overview, Quick Pick Resource, Caro Week View, Resource statistics, keyboard help and a Feature tour replay up front; the resource type and group browser is its nested **Resources** section. Menu rows show single-key shortcut hints and support arrow-key navigation.",
-              "The pinned-resource bookings heatmap is now an availability grid: bookings and workshop reservations are drawn as continuous blocks at their exact start and end times over the next 28 days, blank space reads as free time, overlapping blocks sit side by side, and a summary line names the next free slot of at least half an hour (including one open now). The elapsed part of today is muted with a line at the current time. On a multi-unit resource, overlapping bookings take capacity lanes and a time is treated as unavailable only once every unit is booked. The visible axis is 06:00–24:00, tooltips use Caro Week View's wording, including the booker and Luma event names, and the calendar week in view is tinted across the grid. The grid window no longer includes last week. The popup and keyboard guide call the feature *Resource availability* / *Luma events in availability grid*."
-            ]
-          },
-          {
             "name": "Added",
             "bullets": [
               "**Where is Paul?**, an Easter egg at the bottom of the One Job menu. A full-screen radar console sweeps a glowing beam over the workshop while Paul leads a flock of dots around it: each one follows whoever is nearest ahead instead of Paul himself, so the crowd spreads out and keeps splitting into smaller groups and merging again, and now and then somebody loses heart and drops back before picking the trail up. Every blip lights up under the beam and fades away again until the next pass, all in the same colour; Paul's is a little larger, because he is very tall. The legend sits under the title and claims a random 1–200 people are looking for him each time it opens, with one dot per person; past 80 they are thinned, each remaining blip standing for a handful and drawn a little larger. **G** opens it from anywhere on the portal. Two switches set the view independently: **Scope** shows or hides the radar rings and beam, and **Circle / Full** keeps the boids inside the round area or lets them roam the whole overlay — so you can watch them loose with no radar at all. In Full the crowd moves in a rectangle that matches the screen (never an ellipse), and the rings stay circles, the largest one sized to circumscribe the screen so its beam lights every edge and corner. The console is drawn in MotionLab blue (`#2684C4`) rather than the portal's orange. The scope pauses in a background tab and starts on a still frame, with a notice, when the system asks for reduced motion.",
@@ -46,6 +52,15 @@
               "The single-resource calendar header shows the resource's image at the right.",
               "Calendar headers can show scoped external tools as useful links, configured in `config.usefulLinks` by resource type, category and optionally resource id. The first one links CNC Machining and its machines to the MotionLab CNC Feeds & Speeds Calculator.",
               "Release notes inside the extension. A **What's new** row in the One Job menu's support section (and a quick-open entry) opens the full notes — a standalone page with every version, its summary and the detailed sections — and the toolbar popup shows the running version next to a Release notes row of its own. After an update, the next portal visit opens a small dialog with the summary bullets of every version since the one before, once; the background worker records the update (`chrome.runtime.onInstalled`), and dismissing or updating again is the end of it. The notes are generated from `CHANGELOG.md` into `src/lib/release-notes.js` (`npm run notes`), including the new per-release `**Summary**` bullets written for members; `tests/release-notes.test.mjs` fails when the file drifts."
+            ]
+          },
+          {
+            "name": "Changed",
+            "bullets": [
+              "The week view overlay is top-aligned, so the shorter horizontal Yannik Kiosk layout no longer floats in the middle of a large screen.",
+              "Overlays and dialogs dim the portal much more while they are open (72–75% black instead of 42–45%), so the week grid, overview, statistics, quick pick, menu sheet, keyboard help and booking dialogs stand out from the page behind.",
+              "The portal navigation's **Resources** menu is now **One Job**, a feature menu with Booking Overview, Quick Pick Resource, Caro Week View, Resource statistics, keyboard help and a Feature tour replay up front; the resource type and group browser is its nested **Resources** section. Menu rows show single-key shortcut hints and support arrow-key navigation.",
+              "The pinned-resource bookings heatmap is now an availability grid: bookings and workshop reservations are drawn as continuous blocks at their exact start and end times over the next 28 days, blank space reads as free time, overlapping blocks sit side by side, and a summary line names the next free slot of at least half an hour (including one open now). The elapsed part of today is muted with a line at the current time. On a multi-unit resource, overlapping bookings take capacity lanes and a time is treated as unavailable only once every unit is booked. The visible axis is 06:00–24:00, tooltips use Caro Week View's wording, including the booker and Luma event names, and the calendar week in view is tinted across the grid. The grid window no longer includes last week. The popup and keyboard guide call the feature *Resource availability* / *Luma events in availability grid*."
             ]
           },
           {

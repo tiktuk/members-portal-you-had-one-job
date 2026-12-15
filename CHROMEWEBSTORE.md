@@ -256,6 +256,7 @@ https://github.com/tiktuk/members-portal-you-had-one-job
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 1.3.1 | 2026-12-15 | The first-run tour also walks through Yannik Kiosk View. No new permissions. | Draft |
 | 1.3.0 | 2026-12-14 | Portal calendar switch, release notes inside the extension, CNC feeds and speeds link in calendar headers, the One Job menu rename, Yannik Kiosk View in the first-run tour, and the "Where is Paul?" radar Easter egg in MotionLab blue. No new permissions. | Draft |
 | 1.2.0 | 2026-11-26 | Category-based Caro Week View with Day/Week navigation, capacity lanes, booking and cancellation; quick open and keyboard feature help; expanded tour with a live picker preview. No new permissions. | Not submitted (superseded by 1.3.0) |
 | 1.1.1 | 2026-11-17 | Versioned patch after 1.1.0: the descriptions no longer promise a number of clicks and the release zip carries the version in its name. No new permissions. | Not submitted (superseded by 1.2.0) |
@@ -387,11 +388,11 @@ space's own booking API subdomain.
 ## Pre-Submission Checklist
 
 - [x] `manifest_version: 3`
-- [x] Version bumped to 1.3.0 and `package.json`, `src/manifest.json` and
+- [x] Version bumped to 1.3.1 and `package.json`, `src/manifest.json` and
       `CHANGELOG.md` agree (`npm test`)
 - [x] Manifest name and description match this document, description ≤ 132 chars
 - [x] ZIP is built from `src/` only — no `.git/`, `node_modules/`, tests,
-      screenshots, README, CHANGELOG or this file (41 files, ~197 KB)
+      screenshots, README, CHANGELOG or this file (41 files, ~198 KB)
 - [x] No remote code, no `eval`, no obfuscation; every file is in the package
 - [x] Every permission and host permission justified above
 - [x] Privacy policy published and the URL loads
@@ -399,9 +400,9 @@ space's own booking API subdomain.
       written in this file — the repo is public)
 - [ ] Screenshots 1–5 uploaded in the order listed
 - [ ] Data use disclosure in the dashboard matches the table above
-- [ ] ZIP uploaded from the `v1.3.0` GitHub release (not a local `dist/` build)
+- [ ] ZIP uploaded from the `v1.3.1` GitHub release (not a local `dist/` build)
 
-<!-- Release asset: pending the v1.3.0 tag and GitHub release; upload that release zip
+<!-- Release asset: pending the v1.3.1 tag and GitHub release; upload that release zip
      to the Web Store, not a local dist build. -->
 <!-- Screenshots 1, 2 and 4 were re-captured on 2026-12-14 (1280×800, from
      tests/screenshots.html) because they still showed the old "Resources" /

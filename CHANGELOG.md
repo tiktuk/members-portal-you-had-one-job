@@ -9,6 +9,22 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-15
+
+**Summary**
+
+- The first-run tour now walks through **Yannik Kiosk View** as well: after Caro Week View it flips the same week grid on its side so time runs left to right.
+
+### Changed
+
+- The first-run feature tour covers **Yannik Kiosk View**: after Caro Week
+  View it points at the layout switch, flips the open view to Yannik with its
+  primary button, and shows the horizontal week grid; Back returns to Caro.
+  The tour is versioned, so members who have seen it before see it once more.
+  The radar is deliberately left out of the tour.
+- The week-view shortcuts come from `config.weekGrid`, so the tour, the
+  keyboard help and the key handler quote the same letters.
+
 ## [1.3.0] - 2026-12-14
 
 **Summary**
@@ -21,13 +37,6 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 - Caro Week View now transposes into the horizontal **Yannik Kiosk View**: days and machines run down the page while time runs left to right, with the same booking tools; **C** and **Y** open the vertical or horizontal layout directly.
 - A **Portal calendar** switch in the toolbar popup hides the portal's own calendar on booking pages, leaving only the pins strip, the availability grid and the extension's own header.
 - **Where is Paul?**, hidden at the bottom of the One Job menu (or press **G**): a radar with a random crowd of up to 200 people looking for him. Switch the radar off, or let them roam the whole screen.
-
-### Changed
-
-- The first-run tour now covers **Yannik Kiosk View**: after Caro Week View it
-  points at the layout switch, flips the open view to Yannik, and shows the
-  horizontal week grid. The tour is versioned, so members who have seen it
-  before see it once more, and the radar is deliberately left out of it.
 
 ### Added
 
