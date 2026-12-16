@@ -32,7 +32,7 @@ It does eight things:
    to the first resource of the whole type. The first time you open the portal, a
    short tour pins one machine, shows its availability grid, Caro Week View and
    its Yannik Kiosk layout, the overview booking tools, settings, the live quick
-   picker and keyboard help;
+   picker and keyboard help (the radar is deliberately left out);
    **Feature tour** in the menu or *Replay* in the popup brings it back.
 3. **Pinned resources overview.** An overview shows every pinned resource as a
    card with its bookings and workshop reservations for the next 14 days,
@@ -124,6 +124,30 @@ Bookings ▾   One Job ▾   Store ▾   Memberships   Community
               │ Feature tour                                 │
               └──────────────────────────────────────────────┘
 ```
+
+## Flyer
+
+A one-page flyer points members at the store listing; the QR code next to it is
+`docs/screenshots/flyer-qr.png` (with margin, for screen) and `.svg` (for
+print), both generated with `qrencode -l M -m 4` from the listing URL. Scan it
+with a phone before printing, and regenerate both if the listing moves. The
+feature list is the short, member-facing version:
+
+- **Calendar by default** — and no more hunting in the Filters menu
+- **Pin machines** — favourites on every page
+- **Quick pick** — type a machine or page and go
+- **Caro Week View** — machines side by side, one hour axis
+- **Yannik Kiosk View** — the same grid, sideways
+- **Availability** — look 28 days ahead for busy/free
+- **Overview** — book the gap, cancel, see yours
+- **Keyboard Navigation** — View and book quickly without the mouse
+- **Statistics** — a year's heatmap
+- **Space events** — don't miss another community dinner
+- **No location prompt** — and other useful settings
+- **Find Paul** – self-explanatory
+- **Chrome extension** – works on every platform
+
+Chrome Web Store: <https://chromewebstore.google.com/detail/members-portal-you-had-on/aihlalpjnkendifdcaganabhhlpbknbd>
 
 ## Screenshots
 
