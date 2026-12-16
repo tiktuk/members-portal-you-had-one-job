@@ -66,6 +66,8 @@
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M9 13h6"></path><path d="M9 17h6"></path></svg>';
   const RADAR_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.2" fill="currentColor"></circle><path d="M12 3v2.5"></path><path d="M12 18.5V21"></path><path d="M3 12h2.5"></path><path d="M18.5 12H21"></path></svg>';
+  const COFFEE_ICON =
+    '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"></path><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"></path><path d="M8 3v2"></path><path d="M12 2v3"></path></svg>';
   const PIN_ICON =
     '<svg viewBox="0 0 24 24" height="14" width="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>';
   const PIN_FILLED_ICON =
@@ -1256,6 +1258,17 @@
         onSelect: () => openRadarOverlay(),
       }),
     );
+    if (cfg.nav.supportUrl) {
+      support.appendChild(
+        menuAction({
+          label: cfg.nav.supportLabel || "Buy me a coffee",
+          icon: COFFEE_ICON,
+          title: cfg.nav.supportUrl,
+          className: "onejob-menu-action-support",
+          onSelect: () => openExternal(cfg.nav.supportUrl),
+        }),
+      );
+    }
     content.appendChild(support);
 
     return content;
@@ -1318,6 +1331,15 @@
     if (!hasExtensionApis) return;
     try {
       window.open(chrome.runtime.getURL("release-notes.html"), "_blank", "noopener");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** An outside page in a new tab — the support link. */
+  function openExternal(url) {
+    try {
+      window.open(url, "_blank", "noopener");
     } catch {
       /* ignore */
     }

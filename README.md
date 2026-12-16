@@ -263,6 +263,7 @@ the *Block location prompt* and *Luma events in overview* toggles.
 | `nav.overviewLabel` | Text of the booking-overview row in the menu (default `Booking Overview`). |
 | `nav.pickerLabel` | Text of the quick-open row in the menu (default `Quick Pick Resource`). |
 | `nav.helpLabel` / `nav.tourLabel` | Text of the keyboard-help and feature-tour rows. |
+| `nav.supportLabel` / `nav.supportUrl` | Text and target of the last row in the menu, the support link (default `Buy me a coffee`, <https://buymeacoffee.com/tiktuk>); set `supportUrl` to `""` to hide it. |
 | `nav.stripGroupPrefix` | Show `3D printing` instead of `Machines: 3D printing`. |
 | `nav.hideEmptyTypes` | Hide resource types that have no groups. |
 | `defaultView` | View used by the injected links (`calendar`). |

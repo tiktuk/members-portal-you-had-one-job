@@ -13,6 +13,27 @@
   globalThis.OneJobReleaseNotes = {
     "releases": [
       {
+        "version": "1.3.2",
+        "date": "2026-12-16",
+        "summary": [
+          "A **Buy me a coffee** row at the bottom of the One Job menu links to the developer's page, if you'd like to say thanks."
+        ],
+        "sections": [
+          {
+            "name": "Added",
+            "bullets": [
+              "A **Buy me a coffee** row at the bottom of the One Job menu, linking to <https://buymeacoffee.com/tiktuk> in a new tab. The label and link live in `config.nav.supportLabel` / `config.nav.supportUrl`."
+            ]
+          },
+          {
+            "name": "Developer",
+            "bullets": [
+              "A printable flyer for the store listing (`npm run flyer`): a headline, the short feature list and a store QR code, six to an A4 sheet, rendered from `scripts/flyer.template.html` by `scripts/make-flyer.mjs` into `docs/flyer/flyer.html` and `.pdf`. The copy lives in a marked block in `docs/flyer.md` and the QR is generated from its listing URL on every run. The README's flyer section moved to that page. Not part of the extension."
+            ]
+          }
+        ]
+      },
+      {
         "version": "1.3.1",
         "date": "2026-12-15",
         "summary": [

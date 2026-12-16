@@ -228,6 +228,10 @@
       tourLabel: "Feature tour",
       /** Label of the release-notes row in the feature menu. */
       notesLabel: "What's new",
+      /** Label of the last row in the feature menu: the support link. */
+      supportLabel: "Buy me a coffee",
+      /** Where that row goes; opened in a new tab. */
+      supportUrl: "https://buymeacoffee.com/tiktuk",
       /** Turn "Machines: 3D printing" into "3D printing" in the menu. */
       stripGroupPrefix: true,
       /** Hide types that have no resource groups. */
