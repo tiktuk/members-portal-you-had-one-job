@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Members portal, you had one job — flyer</title>
+<!--
+  The flyer: a header, the feature list and a QR code to the store listing, as
+  a small tile that prints six times on one A4 sheet (two across, three down).
+  Rendered by scripts/make-flyer.mjs (npm run flyer), which fills in the {{…}}
+  placeholders. The layout lives here; the copy is the marked block in
+  docs/flyer.md.
+-->
+<style>
+  /* Print margin: the page content box is A4 minus these, and the sheet is
+     sized to it below. Chrome reserves ~7 mm extra on top and bottom of its own. */
+  @page { size: A4 portrait; margin: 10mm; }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; background: #e9ecef; }
+
+  /* The screen copy is centred; print uses the page's own margins. */
+  @media screen {
+    body { padding: 12px 0; }
+    .sheet { margin: 0 auto; }
+  }
+
+  body {
+    font: 9pt/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    color: #212529;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .sheet {
+    width: 210mm;
+    padding: 0;
+    background: #fff;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 88mm;
+    gap: 3mm;
+  }
+
+  .flyer {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24mm;
+    grid-template-rows: auto 1fr auto;
+    gap: 2.5mm;
+    padding: 3mm;
+    padding-bottom: calc(3mm + 24mm + 2.5mm);
+    border: .3mm solid #212529;
+    break-inside: avoid;
+  }
+
+  .flyer header {
+    grid-column: 1 / -1;
+    padding-bottom: 1.5mm;
+    border-bottom: .8mm solid #ff5b13;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 11.5pt;
+    line-height: 1.15;
+    letter-spacing: -.01em;
+  }
+
+  .intro {
+    grid-column: 1;
+    margin: 0;
+    align-self: end;
+    font-size: 6.5pt;
+    line-height: 1.18;
+  }
+
+  ul {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 7pt;
+    line-height: 1.18;
+  }
+
+  li { padding-left: 3mm; position: relative; }
+
+  li em { font-style: normal; color: #5c636a; }
+
+  li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: .55em;
+    width: 1.2mm;
+    height: 1.2mm;
+    background: #ff5b13;
+  }
+
+  li strong { font-weight: 700; }
+
+  .link {
+    grid-column: 1;
+    margin: 0;
+    font: 5.5pt/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #5c636a;
+    white-space: nowrap;
+  }
+
+  .link span { color: #ff5b13; font-weight: 700; }
+
+  /* Pinned to the tile's bottom-right corner; the tile reserves its height
+     plus the gap at the bottom so the note and scan line clear it. */
+  .qr {
+    position: absolute;
+    right: 3mm;
+    bottom: 3mm;
+    width: 24mm;
+    height: 24mm;
+  }
+
+  .qr svg { width: 100%; height: 100%; display: block; }
+
+  @media screen and (max-width: 900px) {
+    .sheet { width: auto; padding: 4mm; }
+    .flyer { grid-template-columns: 1fr 24mm; }
+  }
+
+  @media print {
+    /* The screen copy is centred with a margin; print starts at the page's. */
+    html, body { background: #fff; margin: 0; }
+    /* @page does the margin on paper: a 190 mm content box, so a 210 mm sheet
+       would overrun the page and lose the right column's border. */
+    .sheet { width: 190mm; height: 277mm; margin: 0; }
+
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  {{FLYERS}}
+</div>
+</body>
+</html>

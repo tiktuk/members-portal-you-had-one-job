@@ -1,4 +1,6 @@
 dist/
+# Rendered by `npm run flyer` from scripts/flyer.template.html.
+docs/flyer/
 node_modules/
 .DS_Store
 .playwright-mcp/

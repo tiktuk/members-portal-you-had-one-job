@@ -10,8 +10,19 @@ npm test                       # node --test tests/*.test.mjs  (no dependencies)
 npm run notes                  # regenerate src/lib/release-notes.js from CHANGELOG.md
 python3 scripts/make-icons.py  # regenerate src/icons/*.png
 npm run build                  # dist/chrome, dist/*.zip, dist/safari Xcode project
+npm run flyer                  # docs/flyer/flyer.{html,pdf}: 6 flyers per A4 sheet
 python3 -m http.server 8765    # then open /tests/fixture.html
 ```
+
+The flyer is not part of the extension: `scripts/make-flyer.mjs` renders
+`scripts/flyer.template.html` (header, note, feature list, QR) into six tiles
+on one A4 page and prints it with headless Chrome. The copy lives in the
+`<!-- flyer:start --> … <!-- flyer:end -->` block in `docs/flyer.md` (heading,
+`Note:`, `- **Feature** — detail` bullets, `URL:`); the script parses that block
+and throws on a line it cannot read. The QR is regenerated from the `URL:` line
+on every run with `qrencode -t SVG`, so it cannot drift from the link. Outputs
+are gitignored. Chrome is looked up in `/Applications`, `~/Applications` and
+`~/Casks`; `CHROME_PATH` overrides that.
 
 Run `npm test` after changing anything in `src/lib/`. After changing
 `content.js` behaviour, also check the fixture in a browser. The script passes
