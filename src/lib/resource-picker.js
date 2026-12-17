@@ -150,7 +150,39 @@
       pinAction.title = `${action} ${item.name}`;
       pinAction.setAttribute("aria-label", `${action} ${item.name}`);
       pinAction.setAttribute("aria-pressed", String(pinned));
-      footerHint.textContent = `${footer} · Tab to ${action.toLowerCase()}`;
+      const modifier = isMac() ? "⌘" : "Ctrl";
+      footerHint.textContent = `${footer} · ${modifier}+Enter ${action.toLowerCase()}`;
+    }
+
+    function isMac() {
+      try {
+        return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+      } catch {
+        return false;
+      }
+    }
+
+    /** Pin or unpin the active resource, from the keyboard or the footer button. */
+    function toggleActivePin() {
+      const item = matches[active];
+      if (
+        !item?.resource ||
+        typeof onTogglePin !== "function" ||
+        pinAction.disabled
+      ) {
+        return false;
+      }
+      pinAction.disabled = true;
+      const resourceId = String(item.resource.id);
+      Promise.resolve(onTogglePin(item.resource))
+        .then(() => {
+          items = getItems() || [];
+          render(resourceId);
+        })
+        .finally(() => {
+          pinAction.disabled = false;
+        });
+      return true;
     }
 
     function pick(item) {
@@ -225,27 +257,6 @@
       setActive(preservedIndex >= 0 ? preservedIndex : 0);
     }
 
-    async function toggleActivePin() {
-      const item = matches[active];
-      if (
-        !item?.resource ||
-        typeof onTogglePin !== "function" ||
-        pinAction.disabled
-      ) {
-        return;
-      }
-
-      const resourceId = String(item.resource.id);
-      pinAction.disabled = true;
-      try {
-        await onTogglePin(item.resource);
-        items = getItems() || [];
-        render(resourceId);
-      } finally {
-        pinAction.disabled = false;
-      }
-    }
-
     function open(itemsSource) {
       getItems = typeof itemsSource === "function" ? itemsSource : getItems;
       items = getItems() || [];
@@ -280,10 +291,35 @@
     // The portal's global Escape handler can suppress the dialog's native
     // cancel; close explicitly and keep focus away from its listener.
     dialog.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      dialog.close();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        dialog.close();
+        return;
+      }
+      // Tab stays inside the picker: input and the footer Pin/Unpin button.
+      // Without this the browser focuses the <dialog> itself, where Enter does
+      // nothing.
+      if (event.key === "Tab") {
+        event.preventDefault();
+        const canPin = !pinAction.hidden && !pinAction.disabled;
+        if (event.shiftKey || event.target === pinAction || !canPin) input.focus();
+        else pinAction.focus();
+        return;
+      }
+      if (event.key !== "Enter") return;
+      const modifier = event.ctrlKey || event.metaKey;
+      const onButton = event.target === pinAction || event.target === dialog;
+      if (modifier || onButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleActivePin();
+        return;
+      }
+      if (event.target === input) {
+        event.preventDefault();
+        pick(matches[active]);
+      }
     });
     input.addEventListener("keydown", (event) => {
       if (event.key === "ArrowDown") {
@@ -298,9 +334,6 @@
       } else if (event.key === "End") {
         event.preventDefault();
         setActive(matches.length - 1, { scroll: true });
-      } else if (event.key === "Enter") {
-        event.preventDefault();
-        pick(matches[active]);
       }
     });
     dialog.addEventListener("click", (event) => {

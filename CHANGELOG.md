@@ -9,6 +9,14 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+### Fixed
+
+- The quick picker's footer said "Tab to unpin", but Tab moved focus to the
+  dialog itself where Enter did nothing. Tab now cycles between the search
+  field and the footer Pin/Unpin button, Enter on the button toggles the pin,
+  and Ctrl+Enter (⌘+Enter on macOS) pins or unpins the highlighted resource
+  without leaving the search field.
+
 ### Added
 
 - A **Pin** button in the resource heading of a single-resource calendar, so

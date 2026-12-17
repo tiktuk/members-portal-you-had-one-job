@@ -843,7 +843,11 @@ dashboard's notes field and, if they need to live on disk, into
   button acts on the active resource without dismissing the dialog, then
   refreshes results while preserving that resource's active selection. Keep the
   button outside the option rows so they do not contain nested interactive
-  controls.
+  controls. Keyboard: Tab/Shift+Tab cycle between the search field and the
+  footer button (preventDefault — otherwise the browser focuses the `<dialog>`
+  itself, where Enter does nothing); Enter on the button toggles; Ctrl+Enter
+  (⌘+Enter on macOS) toggles the active row from the search field. The footer
+  hint names that modifier instead of the old broken "Tab to unpin".
 - **Shared dialogs:** `lib/booking-dialog.js` owns the booking and cancel
   dialogs, the member profile and resource-interval lookups and the basket
   calls. A view passes a *host* (`doc`, `root`, `session`, `fetchJson`,

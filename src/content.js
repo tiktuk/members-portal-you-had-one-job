@@ -2279,8 +2279,8 @@
       title: "Jump anywhere with P",
       body: () =>
         state.settings.singleKeyShortcuts === false
-          ? "Use the button below to preview Quick Pick Resource. Turn on Single-key shortcuts in the toolbar popup to use P for the picker and H for help; Alt+O and Alt+S still work while it is off. Search pinned resources, categories, pages, the two week layouts, What's new or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour."
-          : "Press P while you're not typing, or try Quick Pick Resource below. Search pinned resources, categories, pages, the two week layouts, What's new or Help; use the arrows to browse, Enter to open, or Tab to pin/unpin. Press Escape to return to this tour. H or ? opens the shortcut list and feature guide.",
+          ? "Use the button below to preview Quick Pick Resource. Turn on Single-key shortcuts in the toolbar popup to use P for the picker and H for help; Alt+O and Alt+S still work while it is off. Search pinned resources, categories, pages, the two week layouts, What's new or Help; use the arrows to browse, Enter to open, Ctrl/⌘+Enter to pin or unpin the highlighted resource, or click the Pin/Unpin button in the footer. Press Escape to return to this tour."
+          : "Press P while you're not typing, or try Quick Pick Resource below. Search pinned resources, categories, pages, the two week layouts, What's new or Help; use the arrows to browse, Enter to open, Ctrl/⌘+Enter to pin or unpin the highlighted resource, or click the Pin/Unpin button in the footer. Press Escape to return to this tour. H or ? opens the shortcut list and feature guide.",
       enter: () => {
         closeMenu();
         closeSheet();

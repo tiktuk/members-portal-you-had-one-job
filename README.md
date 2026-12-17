@@ -24,7 +24,8 @@ It does eight things:
    strip at the top of every portal page, just below the navigation, so they are
    visible without opening the menu; the menu itself no longer repeats them.
    The **P** quick-open picker also has a Pin/Unpin action for its selected
-   resource.
+   resource — click the footer button or press **Ctrl+Enter** (**⌘+Enter** on
+   macOS); **Tab** moves to the footer button and **Enter** toggles it.
    Clicking a chip opens the calendar with **only that resource**, so there is no
    horizontal scrolling through every machine of the type, and the pin icon on
    the chip unpins it. While one resource is shown alone, the strip ends with
