@@ -9,6 +9,13 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+### Added
+
+- A **Pin** button in the resource heading of a single-resource calendar, so
+  the machine you are looking at can be pinned or unpinned in place instead of
+  from the Resources menu, the quick picker or with `k`. The button shows
+  *Pinned* while the resource is pinned and unpins on a second click.
+
 ## [1.3.2] - 2026-12-16
 
 **Summary**

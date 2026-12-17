@@ -2516,9 +2516,64 @@
     updateCalendarScopeHeading(wrap, scope);
 
     const key = pinsBarKey(pins, scope);
-    if (bar.dataset.key === key) return;
-    bar.dataset.key = key;
-    bar.replaceChildren(...renderPinsBar(pins, scope));
+    if (bar.dataset.key !== key) {
+      bar.dataset.key = key;
+      bar.replaceChildren(...renderPinsBar(pins, scope));
+    }
+    syncScopePinButton(wrap, scope);
+  }
+
+  /**
+   * The pin toggle in the resource scope heading. On a single-resource
+   * calendar it pins or unpins that resource right where the member is
+   * looking; the strip below only ever showed the pins that already exist.
+   */
+  function syncScopePinButton(wrap, scope) {
+    const resource = scope?.resourceId ? scopeResource(scope) : null;
+    const host = wrap.querySelector(".onejob-calendar-scope-copy");
+    let button = wrap.querySelector(".onejob-scope-pin");
+    if (!resource) {
+      button?.remove();
+      return;
+    }
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "onejob-scope-pin";
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const current = calendarScope();
+        const target = current?.resourceId ? scopeResource(current) : null;
+        if (target) togglePin(target);
+      });
+      host?.appendChild(button);
+    }
+    const pinned = state.pins.some((pin) => pin.id === String(resource.id));
+    const name = resource.name || resource.id;
+    button.classList.toggle("is-pinned", pinned);
+    button.title = pinned ? "Unpin resource" : "Pin resource";
+    button.setAttribute("aria-label", `${pinned ? "Unpin" : "Pin"} ${name}`);
+    button.setAttribute("aria-pressed", String(pinned));
+    const key = `${resource.id}|${name}|${pinned}`;
+    if (button.dataset.key === key) return;
+    button.dataset.key = key;
+    const label = document.createElement("span");
+    label.className = "onejob-scope-pin-label";
+    label.textContent = pinned ? "Pinned" : "Pin";
+    button.innerHTML = pinned ? PIN_FILLED_ICON : PIN_ICON;
+    button.appendChild(label);
+  }
+
+  /** The pin-shaped resource of a single-resource scope. */
+  function scopeResource(scope) {
+    const resource = findResource(scope.resourceId);
+    return {
+      id: String(scope.resourceId),
+      name: scope.label || resource?.name || "",
+      group: scope.group || resource?.group || "",
+      type: scope.type || resource?.type || "",
+    };
   }
 
   function updateCalendarScopeHeading(wrap, scope) {

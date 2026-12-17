@@ -314,6 +314,10 @@ dashboard's notes field and, if they need to live on disk, into
   and dialogs like the other character shortcuts. Unpinning with `k`, from the
   One Job menu's Resources section, or from the pins strip keeps the
   single-resource calendar open.
+- The resource heading also carries a `.onejob-scope-pin` toggle
+  (`syncScopePinButton()` in `content.js`), shown only when the scope has a
+  `resourceId`; it pins/unpins that resource in place and is kept in sync by
+  `ensurePinsBar()` on every pass.
 - On a type/category or pinned single-resource calendar, the wrapper shows a
   `.onejob-calendar-scope-heading` above the pins strip with the category or
   resource name. A single resource with `allocation > 1` appends
