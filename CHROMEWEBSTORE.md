@@ -93,7 +93,7 @@ SUPPORT
 
 Found a bug or have a suggestion? Open an issue at https://github.com/tiktuk/members-portal-you-had-one-job/issues or email tukodeb@gmail.com.
 
-Version 1.3.2 — a "Buy me a coffee" row at the bottom of the One Job menu, if you'd like to support the extension. No new permissions.
+Version 1.3.3 — a Pin button in the heading of a single-resource calendar, and a keyboard-working pin toggle in the quick picker. No new permissions.
 ```
 
 **Category** [REQUIRED]
@@ -256,6 +256,7 @@ https://github.com/tiktuk/members-portal-you-had-one-job
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 1.3.3 | 2026-12-17 | A Pin button in the heading of a single-resource calendar, and the quick picker's Pin/Unpin toggle now works from the keyboard (Tab + Enter, or Ctrl/⌘+Enter). No new permissions. | Draft |
 | 1.3.2 | 2026-12-16 | A "Buy me a coffee" row at the bottom of the One Job menu, linking to buymeacoffee.com/tiktuk in a new tab. No new permissions. | Draft |
 | 1.3.1 | 2026-12-15 | The first-run tour also walks through Yannik Kiosk View. No new permissions. | Draft |
 | 1.3.0 | 2026-12-14 | Portal calendar switch, release notes inside the extension, CNC feeds and speeds link in calendar headers, the One Job menu rename, Yannik Kiosk View in the first-run tour, and the "Where is Paul?" radar Easter egg in MotionLab blue. No new permissions. | Draft |
@@ -389,7 +390,7 @@ space's own booking API subdomain.
 ## Pre-Submission Checklist
 
 - [x] `manifest_version: 3`
-- [x] Version bumped to 1.3.2 and `package.json`, `src/manifest.json` and
+- [x] Version bumped to 1.3.3 and `package.json`, `src/manifest.json` and
       `CHANGELOG.md` agree (`npm test`)
 - [x] Manifest name and description match this document, description ≤ 132 chars
 - [x] ZIP is built from `src/` only — no `.git/`, `node_modules/`, tests,
@@ -401,12 +402,13 @@ space's own booking API subdomain.
       written in this file — the repo is public)
 - [ ] Screenshots 1–5 uploaded in the order listed
 - [ ] Data use disclosure in the dashboard matches the table above
-- [ ] ZIP uploaded from the `v1.3.2` GitHub release (not a local `dist/` build)
+- [ ] ZIP uploaded from the `v1.3.3` GitHub release (not a local `dist/` build)
 
-<!-- Release asset: pending the v1.3.2 tag and GitHub release; upload that release zip
+<!-- Release asset: pending the v1.3.3 tag and GitHub release; upload that release zip
      to the Web Store, not a local dist build. -->
-<!-- 1.3.2 adds a support link only: screenshots, the privacy table and the data
-     use disclosure are unchanged from 1.3.1. -->
+<!-- 1.3.3 adds a Pin button in the single-resource calendar heading and keyboard
+     support for the quick picker's pin toggle: screenshots, the privacy table and
+     the data use disclosure are unchanged from 1.3.1. -->
 <!-- Screenshots 1, 2 and 4 were re-captured on 2026-12-14 (1280×800, from
      tests/screenshots.html) because they still showed the old "Resources" /
      "Booking Overview" navigation; 2 also shows the new CNC feeds and speeds

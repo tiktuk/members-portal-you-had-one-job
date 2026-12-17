@@ -9,6 +9,13 @@ newest release below; `tests/manifest.test.mjs` fails when they drift.
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-17
+
+**Summary**
+
+- A **Pin** button in the heading of a single-resource calendar, so you can pin or unpin the machine you are looking at in place.
+- The quick picker's pin toggle now works from the keyboard: **Tab** to the Pin/Unpin button and **Enter**, or **Ctrl+Enter** (**⌘+Enter** on macOS) on the highlighted resource.
+
 ### Fixed
 
 - The quick picker's footer said "Tab to unpin", but Tab moved focus to the

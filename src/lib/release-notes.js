@@ -13,6 +13,28 @@
   globalThis.OneJobReleaseNotes = {
     "releases": [
       {
+        "version": "1.3.3",
+        "date": "2026-12-17",
+        "summary": [
+          "A **Pin** button in the heading of a single-resource calendar, so you can pin or unpin the machine you are looking at in place.",
+          "The quick picker's pin toggle now works from the keyboard: **Tab** to the Pin/Unpin button and **Enter**, or **Ctrl+Enter** (**⌘+Enter** on macOS) on the highlighted resource."
+        ],
+        "sections": [
+          {
+            "name": "Fixed",
+            "bullets": [
+              "The quick picker's footer said \"Tab to unpin\", but Tab moved focus to the dialog itself where Enter did nothing. Tab now cycles between the search field and the footer Pin/Unpin button, Enter on the button toggles the pin, and Ctrl+Enter (⌘+Enter on macOS) pins or unpins the highlighted resource without leaving the search field."
+            ]
+          },
+          {
+            "name": "Added",
+            "bullets": [
+              "A **Pin** button in the resource heading of a single-resource calendar, so the machine you are looking at can be pinned or unpinned in place instead of from the Resources menu, the quick picker or with `k`. The button shows *Pinned* while the resource is pinned and unpins on a second click."
+            ]
+          }
+        ]
+      },
+      {
         "version": "1.3.2",
         "date": "2026-12-16",
         "summary": [
